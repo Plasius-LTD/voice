@@ -47,9 +47,9 @@
     "prepublishOnly": "npm run build && npm run pack:check"
   },
   "dependencies": {
-    "@plasius/nfr": "^1.1.6",
-    "@plasius/react-state": "^1.2.23",
-    "@plasius/translations": "^1.0.30"
+    "@plasius/nfr": "^1.1.8",
+    "@plasius/react-state": "^1.2.25",
+    "@plasius/translations": "^1.0.31"
   },
   "peerDependencies": {
     "react": "^19"

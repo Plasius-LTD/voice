@@ -1,0 +1,167 @@
+{
+  "package": "@plasius/voice",
+  "version": "1.3.0",
+  "source": "0a4caefc24a32415f10a3cff18422c8382f61765",
+  "mainCi": 51931160649,
+  "publishRun": 51931360428,
+  "productionDeploymentIds": [
+    8859927080
+  ],
+  "artifacts": [
+    {
+      "id": 17904494687,
+      "name": "plasius-voice-1.3.0.tgz",
+      "digest": "sha256:0fe9414ef6c43cd7e45fe7cacaa715add9630f4fd103057d8e98addb0271befe"
+    },
+    {
+      "id": 17904644445,
+      "name": "sbom.cdx.json",
+      "digest": "sha256:2cd59613b2760378a537ff622711b632020a47e09f74c9ebd61a9e84f103abbd"
+    }
+  ],
+  "archiveSha256": "0fe9414ef6c43cd7e45fe7cacaa715add9630f4fd103057d8e98addb0271befe",
+  "packedFiles": 15,
+  "registryBytesMatchPipeline": true,
+  "integrity": "sha512-yc5xi1yPDRIqgJ25USGLxwH7gc3GYASEIw/ooAtn91eS4i6lUkg92LDPSG0GITpSAi6CIjWsGwQyewgFlanacg==",
+  "sbomComponents": 5,
+  "signedSourceWorkflowProvenance": "passed by npm audit signatures plus decoded source/ref/subject checks",
+  "consumers": {
+    "archive": {
+      "cases": 8,
+      "installedBytesMatchArchive": true,
+      "strictEsmCjsTypes": "passed",
+      "auditVulnerabilities": 0,
+      "chromium": {
+        "browser": "chromium",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech"
+        ],
+        "passed": 15,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 7703,
+        "externalRequests": 0
+      },
+      "webkit": {
+        "browser": "webkit",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech"
+        ],
+        "passed": 15,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 7703,
+        "externalRequests": 0
+      }
+    },
+    "registry": {
+      "cases": 8,
+      "installedBytesMatchArchive": true,
+      "strictEsmCjsTypes": "passed",
+      "auditVulnerabilities": 0,
+      "chromium": {
+        "browser": "chromium",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech"
+        ],
+        "passed": 15,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 7703,
+        "externalRequests": 0
+      },
+      "webkit": {
+        "browser": "webkit",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech"
+        ],
+        "passed": 15,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 7703,
+        "externalRequests": 0
+      }
+    }
+  },
+  "adopted": false,
+  "liveGameAdmitted": false,
+  "tagDereferencesReleaseSource": true,
+  "legacyRootEsmCjs": "passed in both actual archive and registry installs",
+  "originalConformance": {
+    "ESM": {
+      "waveVectors": 32,
+      "turnScenarios": 96,
+      "matchedEmittedAudio": 288
+    },
+    "CJS": {
+      "waveVectors": 32,
+      "turnScenarios": 96,
+      "matchedEmittedAudio": 288
+    }
+  },
+  "explicitOwnerProxyApproval": true
+}

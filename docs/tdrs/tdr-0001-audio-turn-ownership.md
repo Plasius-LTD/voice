@@ -11,6 +11,11 @@ self-contained with matching ESM/CJS conditional declarations.
 Retain failed-first tests, full package quality/coverage/security, actual original
 algorithm conformance and independent byte-checked archive ESM/CJS/types plus
 Chromium/WebKit synthetic audio. Browser fixtures do not qualify physical mic
-permission, echo, mobile playback, inference or cost. Current publisher and
-never-used-version evidence are Task51's owner input; Task36 remains separate.
+permission, echo, mobile playback, inference or cost. Current publisher and applicable retained version records were reconciled before
+normal preparation; no exhaustive erased ledger is claimed. Legacy51/36 remain
+separate, with their historical scope/ownership unchanged.
 Production is owning main/cd.yml/production only, never candidate adoption.
+
+The actual1.3.0 archive/registry/source/SBOM/signature/native synthetic and original
+consumer evidence passed; see ../evidence/release-verification.json. Physical
+microphone/audio focus/echo/iPhone admission remains a host qualification.

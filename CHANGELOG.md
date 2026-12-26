@@ -8,6 +8,20 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [1.4.0] - 2026-12-26
+
 - Add explicit bounded-prefix PCM/WAV conversion for capture adapters, preserving complete-input validation and native detector limits.
 
 - Document independently verified1.3.0 audio-turn archive/registry/provenance, installed/native synthetic checks and the separate physical-device/readiness boundary.
@@ -700,7 +714,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/voice/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/voice/compare/v1.4.0...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.0
 [1.0.4]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.4
 [1.0.5]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.5
@@ -755,3 +769,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.2.8]: https://github.com/Plasius-LTD/voice/releases/tag/v1.2.8
 [1.2.9]: https://github.com/Plasius-LTD/voice/releases/tag/v1.2.9
 [1.3.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.3.0
+[1.4.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.4.0

@@ -9,7 +9,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Optional self-contained audio-turns ESM/CJS entry for bounded energy turn detection, onset offsets, explicit pause updates and mono PCM16 WAV encoding; no microphone, React, network or root API side effect.
 
 - **Changed**
   - (placeholder)

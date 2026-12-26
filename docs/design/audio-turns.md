@@ -1,0 +1,51 @@
+# Portable audio turns
+
+Tracking: voice Task58, site Story2661/Feature2637/Epic2636. Inherited
+hearthward.family-playtest.enabled remains disabled; the host evaluates its
+remote flag and speech capability. This package supplies no authority or rollout.
+
+Existing React/MediaRecorder recognition supplies intent routing and recorder
+chunks; it does not supply this synchronous energy/PCM primitive. The optional
+self-contained audio-turns entry preserves root APIs and runtime dependencies.
+
+Detector policy is an exact own-data plain/null-prototype record. Rates8..192kHz,
+pause250..3000ms, onset100..500ms, pre-roll0..500ms, minimum100..3000ms and
+duration1000..12000ms are integers. Minimum>=onset and duration>=minimum.
+Copy finite native Float32 blocks1..8192 before mutating state; use native buffer
+and length getters so own metadata cannot conceal shared/detached buffers.
+
+RMS must exceed max(.009,noise*3). Quiet idle samples update the captured noise
+floor;100ms is an explicit host choice, not a hidden onset default. Retain whole
+pre-roll blocks around the configured window, at least the onset window, and
+hard-bound idle samples to ceil(rate*max(preRoll,onset)/1000)+8192. Compact2048
+small chunks into owned storage; active samples never exceed the duration cap.
+The normal block boundaries preserve the original prototype behaviour; tiny
+block compaction is a resource safeguard, not a timing source. Silence/pause or
+maximum audio duration ends a turn. Too little voiced audio drops it.
+
+reset discards in-flight sample references but preserves learned noise; the
+caller can construct a new detector to reset that estimate. setPauseMs validates
+before updating and does not reset an active utterance. Output chunks are owned
+copies; the array is frozen. Host ownership starts on delivery. No background
+timer, browser capture, logging, networking, model or callback is invoked.
+
+The encoder validates a dense own-data array<=4096 chunks, each finite native
+Float32 and total<=12 seconds at the input rate. It copies input before
+conversion. Output rate8..48kHz and duration1..12000ms bound allocation to at
+most1,152,044 bytes. It truncates to the requested duration, performs original
+box-average/held-sample conversion and clips to PCM16 little-endian. Empty input
+produces a44-byte header. Zero-length chunks and shared/detached storage reject.
+It is not a neural resampler or proof of anti-aliasing quality.
+
+Tests cover silence/onset/pre-roll/pause changes/minimum/duration/reset, tiny
+blocks, input mutation/atomic rejection/storage and RIFF/PCM/rate conversion.
+Independent archive ESM/CJS/types/native browser synthetic audio checks precede
+adoption. Real microphone/audio focus/physical phone and speech quality are
+separate. No live prototype/native/Analyst configuration is changed by extraction.
+
+Task36 readiness and51 publisher/never-used-version hold retain their owners.
+README's current trusted-publisher verification precedes approved main/cd.yml/
+production; no stage/token/settings bypass or speculative version allocation.
+Qualified registry/provenance/signatures/consumer evidence precedes adoption.
+Rollback disables host admission, disposes capture and drops detector/output
+buffers; it never silently submits through a fallback provider.

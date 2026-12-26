@@ -27,7 +27,17 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./audio-turns": {
+      "import": {
+        "types": "./dist/audio-turns.d.ts",
+        "default": "./dist/audio-turns.js"
+      },
+      "require": {
+        "types": "./dist/audio-turns.d.cts",
+        "default": "./dist/audio-turns.cjs"
+      }
+    }
   },
   "scripts": {
     "build": "tsup",

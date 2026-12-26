@@ -1,0 +1,1 @@
+{"name":"independent-audio-turn-consumer","private":true,"type":"module","dependencies":{"@plasius/voice":"file:./adapter.tgz"},"devDependencies":{"playwright-core":"1.66.1"}}

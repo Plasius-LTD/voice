@@ -9,6 +9,20 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 - **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [1.3.0] - 2026-12-26
+
+- **Added**
   - Optional self-contained audio-turns ESM/CJS entry for bounded energy turn detection, onset offsets, explicit pause updates and mono PCM16 WAV encoding; no microphone, React, network or root API side effect.
 
 - **Changed**
@@ -682,7 +696,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/voice/compare/v1.2.9...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/voice/compare/v1.3.0...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.0
 [1.0.4]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.4
 [1.0.5]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.5
@@ -736,3 +750,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.2.7]: https://github.com/Plasius-LTD/voice/releases/tag/v1.2.7
 [1.2.8]: https://github.com/Plasius-LTD/voice/releases/tag/v1.2.8
 [1.2.9]: https://github.com/Plasius-LTD/voice/releases/tag/v1.2.9
+[1.3.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.3.0

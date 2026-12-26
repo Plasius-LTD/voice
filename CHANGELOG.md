@@ -8,6 +8,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Add explicit bounded-prefix PCM/WAV conversion for capture adapters, preserving complete-input validation and native detector limits.
+
 - Document independently verified1.3.0 audio-turn archive/registry/provenance, installed/native synthetic checks and the separate physical-device/readiness boundary.
 
 - **Added**

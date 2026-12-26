@@ -15,6 +15,7 @@ const invalid = (): never => { throw new AudioTurnInputError(); };
 const prototype = Object.getPrototypeOf(Float32Array.prototype) as object;
 const lengthGetter = Object.getOwnPropertyDescriptor(prototype, 'length')!.get!;
 const bufferGetter = Object.getOwnPropertyDescriptor(prototype, 'buffer')!.get!;
+const byteOffsetGetter = Object.getOwnPropertyDescriptor(prototype, 'byteOffset')!.get!;
 const integer = (value: unknown, minimum: number, maximum: number): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum && value <= maximum;
 function policy<T>(value: T, bounds: Record<string, readonly [number, number]>): T {
   try {
@@ -32,6 +33,14 @@ function copyBlock(value: Float32Array, maximum: number): Float32Array {
     const copy = new Float32Array(value);if (copy.length !== length) return invalid();
     for (const sample of copy) if (!Number.isFinite(sample)) return invalid();
     return copy;
+  } catch { return invalid(); }
+}
+function copyPrefix(value: Float32Array, maximum: number): Float32Array {
+  try {
+    if (!(value instanceof Float32Array) || !ArrayBuffer.isView(value) || !(bufferGetter.call(value) instanceof ArrayBuffer)) return invalid();
+    const length: number = lengthGetter.call(value);if (!integer(length, 1, Number.MAX_SAFE_INTEGER)) return invalid();
+    const view = new Float32Array(bufferGetter.call(value), byteOffsetGetter.call(value), Math.min(length, maximum)), copy = new Float32Array(view);
+    for (const sample of copy) if (!Number.isFinite(sample)) return invalid();return copy;
   } catch { return invalid(); }
 }
 function compact(chunks: Float32Array[], samples: number): Float32Array[] {
@@ -73,7 +82,10 @@ export function createAudioTurnDetector(raw: AudioTurnPolicy): AudioTurnDetector
   });
 }
 /** Bounded mono PCM16 RIFF; box-average downsampling and held-sample upsampling. */
-export function encodePcmWave(input: readonly Float32Array[], raw: PcmWavePolicy): ArrayBuffer {
+export function encodePcmWave(input: readonly Float32Array[], raw: PcmWavePolicy): ArrayBuffer { return encode(input, raw, false); }
+/** Convert only a bounded audible prefix; samples beyond it are not read or retained. */
+export function encodePcmWavePrefix(input: readonly Float32Array[], raw: PcmWavePolicy): ArrayBuffer { return encode(input, raw, true); }
+function encode(input: readonly Float32Array[], raw: PcmWavePolicy, prefix: boolean): ArrayBuffer {
   const p = policy(raw, { inputSampleRate: [8000, 192000], outputSampleRate: [8000, 48000], maximumDurationMs: [1, 12000] });
   let chunks: Float32Array[], count = 0;
   try {
@@ -81,7 +93,7 @@ export function encodePcmWave(input: readonly Float32Array[], raw: PcmWavePolicy
     if (!integer(length, 0, 4096) || Reflect.ownKeys(input).length !== length + 1) return invalid();
     chunks = Array.from({ length }, (_, index) => {
       const descriptor = Object.getOwnPropertyDescriptor(input, String(index));if (!descriptor || !('value' in descriptor)) return invalid();
-      const chunk = copyBlock(descriptor.value, Math.floor(p.inputSampleRate * 12));count += chunk.length;if (count > p.inputSampleRate * 12) return invalid();return chunk;
+      const chunk = prefix ? copyPrefix(descriptor.value, Math.floor(p.inputSampleRate * p.maximumDurationMs / 1000) - count) : copyBlock(descriptor.value, Math.floor(p.inputSampleRate * 12));count += chunk.length;if (count > p.inputSampleRate * 12) return invalid();return chunk;
     });
   } catch { return invalid(); }
   count = Math.min(count, Math.floor(p.inputSampleRate * p.maximumDurationMs / 1000));

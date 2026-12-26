@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 module.exports = (api, name) => {
+  test(name+' bounded prefix truncates oversized recordings without weakening complete-input validation',()=>{const p={inputSampleRate:16000,outputSampleRate:16000,maximumDurationMs:12000},source=new Float32Array(220000).fill(.25);assert.throws(()=>api.encodePcmWave([source],p),api.AudioTurnInputError);const output=api.encodePcmWavePrefix([source],p);source.fill(0);assert.equal(output.byteLength,384044);assert.equal(new DataView(output).getInt16(44,true),8192);});
+  test(name+' prefix validates audible data but ignores samples outside its bounded result',()=>{const p={inputSampleRate:16000,outputSampleRate:16000,maximumDurationMs:1000},source=new Float32Array(220000).fill(.1);source[16000]=NaN;assert.equal(api.encodePcmWavePrefix([source],p).byteLength,32044);source[15999]=NaN;assert.throws(()=>api.encodePcmWavePrefix([source],p),api.AudioTurnInputError);});
   const policy = { sampleRate:16000,pauseMs:900,minimumSpeechMs:180,onsetMs:100,preRollMs:240,maximumDurationMs:12000 };
   const block = (value=0) => new Float32Array(1600).fill(value);
   test(name+' onset, copied audio, pause and bounded owned turn',()=>{

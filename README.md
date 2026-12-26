@@ -482,6 +482,22 @@ retired versions reserved and normal immutable-version publication enforced;
 no exhaustive erased npm ledger or closure of historical readiness is claimed.
 No stage, publisher token, workflow/reviewer-policy or host rollout change.
 
+### Bounded recording prefixes (Unreleased)
+
+The optional leaf also defines `encodePcmWavePrefix(chunks, policy)` for capture
+hosts that deliberately truncate an oversized recording. It reads/copies only
+the requested prefix (at most12seconds), even when a source native buffer is
+longer. The complete-input `encodePcmWave` keeps its existing strict12second
+input limit. Both retain the same numeric policy, PCM16 format and output bound.
+Samples beyond the explicit prefix are not read/validated; all array slots still
+must contain valid nonempty native unshared/undetached Float32 storage. Unknown/
+accessor/sparse array fields reject, producer metadata/species are not invoked,
+and no allocation follows an oversized source length. No microphone or I/O.
+
+This addition is pending owning CI/CD and registry qualification. Use released
+artifacts only; see [ADR0007](docs/adrs/adr-0007-bounded-prefix-pcm.md). The existing
+1.3.0 primitive qualification above remains separate from this new API.
+
 ## Contributing
 
 We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.

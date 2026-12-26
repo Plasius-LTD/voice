@@ -63,3 +63,17 @@ legacy roots/audit0 and15 native synthetic checks per Chromium/WebKit pass;7703
 bytes/0external. Original32 WAV/96 scenarios/288 emitted buffers per format match
 in each install. See ../evidence/release-verification.json. No physical mic/echo/
 phone/latency or cost qualification, model/service change or hosted admission.
+
+## Explicit bounded prefix (Unreleased,Task62)
+encodePcmWavePrefix shares the encoder core with strict encodePcmWave. It inspects
+at most4096 dense own-data slots, captures array count once, validates native
+nonempty unshared/undetached buffer/length/offset through native getters, and
+copies only the requested prefix. Source length never controls output/copy size;
+total copied frames<=floor(inputRate*durationMs/1000), duration<=12000ms. The
+maximum retained PCM copy is2304000floats and output<=1152044bytes. Samples
+outside the prefix are intentionally unread/unvalidated; metadata for every slot
+is still validated. No producer iterator, species or own metadata getter is used.
+Existing complete-input12second validation, detector8192frame/rate bounds and
+root APIs remain unchanged. This is not permission to capture or upload longer
+recordings; host retention/authorization remains mandatory. Release qualification
+precedes consumption, no private generic truncation algorithm or workflow bypass.

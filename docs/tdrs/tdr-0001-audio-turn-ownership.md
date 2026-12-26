@@ -19,3 +19,12 @@ Production is owning main/cd.yml/production only, never candidate adoption.
 The actual1.3.0 archive/registry/source/SBOM/signature/native synthetic and original
 consumer evidence passed; see ../evidence/release-verification.json. Physical
 microphone/audio focus/echo/iPhone admission remains a host qualification.
+
+Task62 adds an explicit prefix operation after actual capture-adapter integration
+showed deliberate legacy truncation beyond the complete-input bound. Test
+oversized/multi-buffer/resampled parity, copied prefix mutation, finite-prefix/
+unread-tail semantics, native metadata/species/cardinality/storage failures and
+maximum output. Preserve complete-input rejection and detector policies. Fresh
+installed ESM/CJS/types/native browser qualification remains required before
+adopting the new API. Synthetic integration clocks must use supported native
+rates and worklet-sized frames while retaining deadline/onset/forfeit assertions.

@@ -59,7 +59,8 @@ export function createAudioTurnDetector(raw: AudioTurnPolicy): AudioTurnDetector
         if (speech) run += block.length;else { run = 0;noise = noise * .98 + Math.min(rms, .008) * .02; }
         if (run < p.sampleRate * p.onsetMs / 1000) return { speaking: false };
         active = true;startedAgoMs = run / p.sampleRate * 1000;chunks = pre;total = preSamples;voiced = run;pre = [];preSamples = 0;
-        if (total > maximum) { let remaining = maximum;chunks = chunks.flatMap(chunk => { const keep = Math.min(remaining, chunk.length);remaining -= keep;return keep ? [chunk.slice(0, keep)] : []; });total = maximum; }
+        if (total > maximum) { let discard = total - maximum;chunks = chunks.flatMap(chunk => { if (discard >= chunk.length) { discard -= chunk.length;return []; }const kept = discard ? chunk.slice(discard) : chunk;discard = 0;return [kept]; });total = maximum; }
+        voiced = Math.min(run, total);
       } else {
         const length = Math.min(block.length, maximum - total);if (length) { chunks.push(length === block.length ? block : block.slice(0, length));total += length;chunks = compact(chunks, total); }
         if (speech) { voiced += length;silence = 0; } else silence += length;
@@ -76,8 +77,9 @@ export function encodePcmWave(input: readonly Float32Array[], raw: PcmWavePolicy
   const p = policy(raw, { inputSampleRate: [8000, 192000], outputSampleRate: [8000, 48000], maximumDurationMs: [1, 12000] });
   let chunks: Float32Array[], count = 0;
   try {
-    if (!Array.isArray(input) || input.length > 4096 || Reflect.ownKeys(input).length !== input.length + 1) return invalid();
-    chunks = Array.from({ length: input.length }, (_, index) => {
+    const length = Array.isArray(input) ? input.length : NaN;
+    if (!integer(length, 0, 4096) || Reflect.ownKeys(input).length !== length + 1) return invalid();
+    chunks = Array.from({ length }, (_, index) => {
       const descriptor = Object.getOwnPropertyDescriptor(input, String(index));if (!descriptor || !('value' in descriptor)) return invalid();
       const chunk = copyBlock(descriptor.value, Math.floor(p.inputSampleRate * 12));count += chunk.length;if (count > p.inputSampleRate * 12) return invalid();return chunk;
     });

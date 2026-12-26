@@ -22,4 +22,11 @@ module.exports = (api, name) => {
     assert.equal(api.encodePcmWave([],{inputSampleRate:16000,outputSampleRate:16000,maximumDurationMs:12000}).byteLength,44);
     assert.throws(()=>api.encodePcmWave([new Float32Array([Infinity])],{inputSampleRate:16000,outputSampleRate:16000,maximumDurationMs:12000}),api.AudioTurnInputError);
   });
+  test(name+' keeps new speech inside a short recording cap and captures chunk cardinality',()=>{
+    const detector=api.createAudioTurnDetector({...policy,sampleRate:8000,preRollMs:500,maximumDurationMs:1000});detector.push(new Float32Array(8000));
+    const result=detector.push(new Float32Array(1600).fill(.05));const samples=result.turn.flatMap(chunk=>Array.from(chunk));assert.equal(samples.length,8000);assert(samples.slice(-1600).every(value=>value===Math.fround(.05)));
+    let reads=0;const input=new Proxy([new Float32Array([.5])],{get(target,key,receiver){if(key==='length'){reads++;return 1;}return Reflect.get(target,key,receiver);}});
+    assert.equal(api.encodePcmWave(input,{inputSampleRate:16000,outputSampleRate:16000,maximumDurationMs:12000}).byteLength,46);assert.equal(reads,1);
+  });
+
 };

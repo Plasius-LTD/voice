@@ -19,6 +19,9 @@ floor;100ms is an explicit host choice, not a hidden onset default. Retain whole
 pre-roll blocks around the configured window, at least the onset window, and
 hard-bound idle samples to ceil(rate*max(preRoll,onset)/1000)+8192. Compact2048
 small chunks into owned storage; active samples never exceed the duration cap.
+If onset pre-roll exceeds the duration cap, discard the oldest prefix so the
+newly detected speech survives. Count voiced samples only within retained audio.
+The encoder captures array length once before any allocation/element access.
 The normal block boundaries preserve the original prototype behaviour; tiny
 block compaction is a resource safeguard, not a timing source. Silence/pause or
 maximum audio duration ends a turn. Too little voiced audio drops it.

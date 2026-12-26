@@ -99,3 +99,16 @@ describe('bounded portable PCM16 WAV encoding', () => {
     const native=block(.1,3);Object.defineProperty(native,'length',{get(){throw Error('sample canary');}});expect(encodePcmWave([native],wavePolicy).byteLength).toBe(50);
     for(const raw of [null,{},Object.create(wavePolicy),Object.defineProperty({...wavePolicy},'inputSampleRate',{get(){throw Error('sample canary');}})])expect(()=>encodePcmWave([],raw as never)).toThrow(AudioTurnInputError);
   });
+
+it('captures the encoder chunk count once before allocating or reading elements', () => {
+  let reads=0;const chunks=new Proxy([new Float32Array([.5])],{get(target,key,receiver){if(key==='length'){reads++;return 1;}return Reflect.get(target,key,receiver);}});
+  expect(encodePcmWave(chunks,wavePolicy).byteLength).toBe(46);expect(reads).toBe(1);
+});
+
+it('keeps newly detected speech when the pre-roll exceeds a short duration cap', () => {
+  const detector=createAudioTurnDetector({...policy,sampleRate:8000,preRollMs:500,maximumDurationMs:1000});
+  expect(detector.push(new Float32Array(8000))).toEqual({speaking:false});
+  const result=detector.push(new Float32Array(1600).fill(.05));expect(result.turn).toBeDefined();
+  const samples=result.turn!.flatMap(chunk=>Array.from(chunk));expect(samples).toHaveLength(8000);
+  expect(samples.slice(0,6400).every(value=>value===0)).toBe(true);expect(samples.slice(-1600).every(value=>value===Math.fround(.05))).toBe(true);
+});

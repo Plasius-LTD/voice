@@ -1,0 +1,16 @@
+# TDR0001: Audio-turn ownership and qualification
+
+Task58, Story2661/Feature2637; disabled hearthward.family-playtest.enabled.
+
+Explicit policy and fixed errors separate host microphone lifecycle from pure
+energy/PCM processing. Capture native Float32 metadata, copy before retention,
+compact tiny blocks at2048 chunks, hard-bound samples and encoder output.
+No hidden I/O, model, timer, logging or root dependency. Keep optional entry
+self-contained with matching ESM/CJS conditional declarations.
+
+Retain failed-first tests, full package quality/coverage/security, actual original
+algorithm conformance and independent byte-checked archive ESM/CJS/types plus
+Chromium/WebKit synthetic audio. Browser fixtures do not qualify physical mic
+permission, echo, mobile playback, inference or cost. Current publisher and
+never-used-version evidence are Task51's owner input; Task36 remains separate.
+Production is owning main/cd.yml/production only, never candidate adoption.

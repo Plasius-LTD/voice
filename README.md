@@ -426,6 +426,46 @@ useAutoVoiceIntents("CartPage", [{ name: "open.menu", patterns: ["open menu"], h
 
 ---
 
+## Portable audio turns (Unreleased)
+
+The optional `@plasius/voice/audio-turns` entry provides dependency-free energy
+turn detection and mono PCM16 WAV encoding. It imports no React or browser APIs;
+importing it never opens a microphone. This is source work pending a qualified
+release, not functionality present in1.2.9.
+
+```ts
+import { createAudioTurnDetector, encodePcmWave } from '@plasius/voice/audio-turns';
+
+const detector = createAudioTurnDetector({
+  sampleRate: 48000, pauseMs: 900, minimumSpeechMs: 180,
+  onsetMs: 100, preRollMs: 240, maximumDurationMs: 12000,
+});
+// Replace this synthetic block with finite owned Float32 capture samples.
+const samples = new Float32Array(4800); //1..8192 samples per push.
+const result = detector.push(samples);
+if (result.turn) {
+  const wav = encodePcmWave(result.turn, {
+    inputSampleRate: 48000, outputSampleRate: 16000, maximumDurationMs: 12000,
+  });
+  // The host owns retention, authorization and submission of wav.
+}
+detector.setPauseMs(1000); // Bounded250..3000ms, preserves current speech.
+detector.reset(); // Drop the detector's in-flight buffers.
+```
+
+The policy is captured, inputs are copied and native shared/detached storage is
+rejected with fixed `AudioTurnInputError`. Silence-only/too-short turns are
+dropped. Onset offsets describe audio time for host deadlines; they do not
+establish transcription completion or extend gameplay authority. A returned
+turn owns its copied samples; its chunk array is frozen.
+
+This is an RMS/noise-floor heuristic, not a human-speech or speaker-echo detector.
+The host owns permission, capture/worklet lifecycle, echo cancellation, audio
+focus, captions, accessibility, remote admission and disposal of delivered data.
+No speech or waveform is logged. WAV conversion uses box averaging and held
+samples, with no perfect anti-aliasing or neural-quality claim. See the
+[audio-turn design](docs/design/audio-turns.md) for resource limits.
+
 ## Contributing
 
 We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.

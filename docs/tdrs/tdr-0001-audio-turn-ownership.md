@@ -28,3 +28,11 @@ maximum output. Preserve complete-input rejection and detector policies. Fresh
 installed ESM/CJS/types/native browser qualification remains required before
 adopting the new API. Synthetic integration clocks must use supported native
 rates and worklet-sized frames while retaining deadline/onset/forfeit assertions.
+
+Prefix1.4.0 passed owning source/main CI and production CD. Fresh sealed/archive/
+registry/source/SBOM/integrity/provenance/signatures and installed12cases/types/
+legacy roots/audit0/native19checks per browser/original32WAV+96turn+288emitted+
+24prefix vectors per format pass. See ../evidence/audio-prefix-release-verification.json.
+Prototype integration tests now represent the same deadlines/audio durations at
+16kHz; they pass against captured original algorithms before adapter adoption.
+No timing assertion was weakened, and physical/host/cost gates remain separate.

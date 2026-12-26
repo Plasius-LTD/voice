@@ -8,6 +8,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Document independently verified1.4.0 prefix artifacts, installed/native/original compatibility and unchanged complete-input/detector limits.
+
 - **Added**
   - (placeholder)
 

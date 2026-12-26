@@ -1,6 +1,6 @@
 # ADR0007: Explicit bounded PCM prefix conversion
 
-Status: accepted for implementation, publication pending. Task62 / siteStory2661
+Status: accepted; published/qualified in1.4.0, host/physical qualification separate. Task62 / siteStory2661
 +2644 / Feature2637/Epic2636, inherited host flag remains disabled0%.
 
 The complete-input encoder deliberately rejects more than12seconds of supplied
@@ -24,3 +24,16 @@ reviewed source/main CI and normal main/cd.yml/production OIDC. Verify registry/
 archive/SBOM/source/provenance/signatures before adoption. No stage/token/gate or
 reviewer-policy bypass. Legacy36/51, physical phone/audio and hosted cost/checked
 speech qualification remain separate.
+
+## Verified delivery
+SourcePR63/head183fbacd passed sourceCI51934317402, CodeQL/patch and exact-head
+automated review without findings. Normal merge3517ee81/mainCI51934595241 passed.
+Normal minorprepare51934938248/metadataPR64 produced1.4.0 ateb6bc067; exact-main
+CI51935111808/productionCD51935343239 passed. Required prepare/queue/final approval
+was recorded by Codex as the owner's explicitly authorized proxy after each
+qualified stage. No reviewer/workflow/publisher-policy change or bypass.
+
+Sealed archive/SBOM/registry bytes/source/SHA512/provenance/signatures and fresh
+installed cases/types/legacy roots/native synthetic/original comparisons pass;
+see ../evidence/audio-prefix-release-verification.json. No private candidate
+adoption or phone/echo/cost claim; separate legacy readiness36/51 remains open.

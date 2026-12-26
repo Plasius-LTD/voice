@@ -482,7 +482,7 @@ retired versions reserved and normal immutable-version publication enforced;
 no exhaustive erased npm ledger or closure of historical readiness is claimed.
 No stage, publisher token, workflow/reviewer-policy or host rollout change.
 
-### Bounded recording prefixes (Unreleased)
+### Bounded recording prefixes (1.4.0)
 
 The optional leaf also defines `encodePcmWavePrefix(chunks, policy)` for capture
 hosts that deliberately truncate an oversized recording. It reads/copies only
@@ -494,7 +494,7 @@ must contain valid nonempty native unshared/undetached Float32 storage. Unknown/
 accessor/sparse array fields reject, producer metadata/species are not invoked,
 and no allocation follows an oversized source length. No microphone or I/O.
 
-This addition is pending owning CI/CD and registry qualification. Use released
+Version1.4.0 is published and independently qualified. Use released
 artifacts only; see [ADR0007](docs/adrs/adr-0007-bounded-prefix-pcm.md). The existing
 1.3.0 primitive qualification above remains separate from this new API.
 
@@ -522,3 +522,13 @@ pinned npm 11.6.2. It is token-free and proceeds only while the prepared SHA
 is the exact `main` head after successful push-triggered CI. Do not dispatch CD
 until the npm trusted-publisher binding is verified.
 <!-- END PLASIUS RELEASE INTEGRITY -->
+
+The owning production [CD51935343239](https://github.com/Plasius-LTD/voice/actions/runs/51935343239)
+and exact-mainCI51935111808 succeeded ateb6bc067.15-file registry archive equals
+sealed bytes/SHA512/signed source-workflow provenance. Fresh archive+registry each
+pass12 ESM/CJS cases, strict no-ambient .mts/.cts, legacy root imports/audit0 and19
+native synthetic checks per Chromium/WebKit.8 signatures/8 attestations verify.
+Original32 WAV/96turn/288emitted comparisons plus24 oversized-prefix vectors per
+format match in both installs. See [prefix release evidence](docs/evidence/audio-prefix-release-verification.json).
+No physical mic/echo/iPhone or host/cost qualification is implied; no detector,
+complete-input validation, workflow/reviewer policy or rollout was relaxed.

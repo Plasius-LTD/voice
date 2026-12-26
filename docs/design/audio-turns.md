@@ -64,7 +64,7 @@ bytes/0external. Original32 WAV/96 scenarios/288 emitted buffers per format matc
 in each install. See ../evidence/release-verification.json. No physical mic/echo/
 phone/latency or cost qualification, model/service change or hosted admission.
 
-## Explicit bounded prefix (Unreleased,Task62)
+## Explicit bounded prefix (1.4.0,Task62)
 encodePcmWavePrefix shares the encoder core with strict encodePcmWave. It inspects
 at most4096 dense own-data slots, captures array count once, validates native
 nonempty unshared/undetached buffer/length/offset through native getters, and
@@ -77,3 +77,15 @@ Existing complete-input12second validation, detector8192frame/rate bounds and
 root APIs remain unchanged. This is not permission to capture or upload longer
 recordings; host retention/authorization remains mandatory. Release qualification
 precedes consumption, no private generic truncation algorithm or workflow bypass.
+
+## Qualified prefix release
+103 source tests; changed runtime74/74lines,18/18functions,95/102branches, whole
+86.71%lines. Owning exact-mainCI51935111808/productionCD51935343239 succeeded at
+eb6bc067.15-file archivef9cc9fa72eeca7d04af64ed500be304b1548cc8e8ca7daa59ea5383489e32471
+and5-component SBOM independently source/digest checked. Anonymous registry bytes/
+SHA512/tag/source-workflow SLSA provenance and8signatures/8attestations verify.
+Archive+registry each12 actual ESM/CJS cases, strict no-ambient declarations,
+legacy roots/audit0 and19 native synthetic checks per Chromium/WebKit pass;8666
+bytes/0external. Original32WAV/96turn/288emitted plus24 oversized-prefix vectors
+per format match in both installs. No physical capture/echo/iPhone or cost proof.
+See ../evidence/audio-prefix-release-verification.json.

@@ -1,0 +1,207 @@
+{
+  "package": "@plasius/voice",
+  "version": "1.4.0",
+  "source": "eb6bc06727412afb61639e6dfe293787e7cfa5c4",
+  "mainCi": 51935111808,
+  "publishRun": 51935343239,
+  "productionDeploymentIds": [
+    8860414077
+  ],
+  "artifacts": [
+    {
+      "id": 17906862266,
+      "name": "plasius-voice-1.4.0.tgz",
+      "digest": "sha256:f9cc9fa72eeca7d04af64ed500be304b1548cc8e8ca7daa59ea5383489e32471"
+    },
+    {
+      "id": 17906927162,
+      "name": "sbom.cdx.json",
+      "digest": "sha256:59fb45c713bfbb18fecb4f324d2866e8b99f6a0e28a450b57813f34aa68d5db1"
+    }
+  ],
+  "archiveSha256": "f9cc9fa72eeca7d04af64ed500be304b1548cc8e8ca7daa59ea5383489e32471",
+  "packedFiles": 15,
+  "registryBytesMatchPipeline": true,
+  "integrity": "sha512-zsnbiRrRenSS5J7jNYXWimNOz2ZhXlZME477oX9dMARPQdf4X2Flklvns2LzHuCQIXIJI/B8Qo1GgBz8AggcUQ==",
+  "sbomComponents": 5,
+  "signedSourceWorkflowProvenance": "passed by npm audit signatures plus decoded source/ref/subject checks",
+  "consumers": {
+    "archive": {
+      "cases": 12,
+      "installedBytesMatchArchive": true,
+      "strictEsmCjsTypes": "passed",
+      "auditVulnerabilities": 0,
+      "chromium": {
+        "browser": "chromium",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech",
+          "oversized prefix has a bounded native RIFF",
+          "complete-input limit remains strict",
+          "non-audible tail samples are not read",
+          "corrupt audible prefix fails closed"
+        ],
+        "passed": 19,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 8666,
+        "externalRequests": 0
+      },
+      "webkit": {
+        "browser": "webkit",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech",
+          "oversized prefix has a bounded native RIFF",
+          "complete-input limit remains strict",
+          "non-audible tail samples are not read",
+          "corrupt audible prefix fails closed"
+        ],
+        "passed": 19,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 8666,
+        "externalRequests": 0
+      }
+    },
+    "registry": {
+      "cases": 12,
+      "installedBytesMatchArchive": true,
+      "strictEsmCjsTypes": "passed",
+      "auditVulnerabilities": 0,
+      "chromium": {
+        "browser": "chromium",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech",
+          "oversized prefix has a bounded native RIFF",
+          "complete-input limit remains strict",
+          "non-audible tail samples are not read",
+          "corrupt audible prefix fails closed"
+        ],
+        "passed": 19,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 8666,
+        "externalRequests": 0
+      },
+      "webkit": {
+        "browser": "webkit",
+        "checks": [
+          "native synthetic onset",
+          "pause remains active 0",
+          "pause remains active 1",
+          "pause remains active 2",
+          "pause remains active 3",
+          "pause remains active 4",
+          "pause remains active 5",
+          "pause remains active 6",
+          "pause remains active 7",
+          "900ms turn owns frozen chunks",
+          "native encoded RIFF",
+          "synthetic PCM retains nonzero amplitude",
+          "reset discards current turn",
+          "fixed invalid-audio failure",
+          "short cap retains newly detected speech",
+          "oversized prefix has a bounded native RIFF",
+          "complete-input limit remains strict",
+          "non-audible tail samples are not read",
+          "corrupt audible prefix fails closed"
+        ],
+        "passed": 19,
+        "nativeOfflineAudio": true,
+        "microphoneOpened": false,
+        "fixtureOnly": true,
+        "phoneQualified": false,
+        "entryBytes": 8666,
+        "externalRequests": 0
+      }
+    }
+  },
+  "adopted": false,
+  "liveGameAdmitted": false,
+  "tagDereferencesReleaseSource": true,
+  "originalConformance": {
+    "archive": {
+      "ESM": {
+        "waveVectors": 32,
+        "turnScenarios": 96,
+        "matchedEmittedAudio": 288
+      },
+      "CJS": {
+        "waveVectors": 32,
+        "turnScenarios": 96,
+        "matchedEmittedAudio": 288
+      }
+    },
+    "registry": {
+      "ESM": {
+        "waveVectors": 32,
+        "turnScenarios": 96,
+        "matchedEmittedAudio": 288
+      },
+      "CJS": {
+        "waveVectors": 32,
+        "turnScenarios": 96,
+        "matchedEmittedAudio": 288
+      }
+    }
+  },
+  "prefixConformance": {
+    "archive": {
+      "ESM": 24,
+      "CJS": 24
+    },
+    "registry": {
+      "ESM": 24,
+      "CJS": 24
+    }
+  },
+  "legacyRoots": "actual archive and registry ESM/CJS imports passed",
+  "explicitOwnerProxyApprovals": true
+}

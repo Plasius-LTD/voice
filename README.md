@@ -426,12 +426,12 @@ useAutoVoiceIntents("CartPage", [{ name: "open.menu", patterns: ["open menu"], h
 
 ---
 
-## Portable audio turns (Unreleased)
+## Portable audio turns (1.3.0)
 
 The optional `@plasius/voice/audio-turns` entry provides dependency-free energy
 turn detection and mono PCM16 WAV encoding. It imports no React or browser APIs;
-importing it never opens a microphone. This is source work pending a qualified
-release, not functionality present in1.2.9.
+importing it never opens a microphone. Version1.3.0 is published and independently
+qualified; it is not available from the earlier1.2.9 release.
 
 ```ts
 import { createAudioTurnDetector, encodePcmWave } from '@plasius/voice/audio-turns';
@@ -465,6 +465,22 @@ focus, captions, accessibility, remote admission and disposal of delivered data.
 No speech or waveform is logged. WAV conversion uses box averaging and held
 samples, with no perfect anti-aliasing or neural-quality claim. See the
 [audio-turn design](docs/design/audio-turns.md) for resource limits.
+
+The owning production [CD51931360428](https://github.com/Plasius-LTD/voice/actions/runs/51931360428)
+and exact-main CI51931160649 succeeded for0a4caefc. The15-file registry archive
+matches sealed bytes and signed source/workflow provenance. Fresh archive and
+registry installs each pass8 ESM/CJS consumers, strict NodeNext .mts/.cts without
+DOM/Node ambient, legacy root imports and audit0. Chromium/WebKit each pass15
+native synthetic checks per install;8 registry signatures/8 attestations verify.
+Original32 WAV vectors/96 turn scenarios/288 emitted buffers per format match.
+See [sanitized release evidence](docs/evidence/release-verification.json).
+
+This qualifies the optional primitive, not physical microphone/phone/echo or
+inference/cost readiness. Separate legacy Tasks36/51 remain open. Applicable
+retained source/CD/tag/release/registry/staging records were reconciled, known
+retired versions reserved and normal immutable-version publication enforced;
+no exhaustive erased npm ledger or closure of historical readiness is claimed.
+No stage, publisher token, workflow/reviewer-policy or host rollout change.
 
 ## Contributing
 

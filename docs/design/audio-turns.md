@@ -46,9 +46,20 @@ Independent archive ESM/CJS/types/native browser synthetic audio checks precede
 adoption. Real microphone/audio focus/physical phone and speech quality are
 separate. No live prototype/native/Analyst configuration is changed by extraction.
 
-Task36 readiness and51 publisher/never-used-version hold retain their owners.
+Separate Task36 readiness and51 historical publisher/version work retain their owners.
 README's current trusted-publisher verification precedes approved main/cd.yml/
 production; no stage/token/settings bypass or speculative version allocation.
 Qualified registry/provenance/signatures/consumer evidence precedes adoption.
 Rollback disables host admission, disposes capture and drops detector/output
 buffers; it never silently submits through a fallback provider.
+
+## Qualified1.3.0
+Owning exact-main CI51931160649/productionCD51931360428 succeeded at0a4caefc.
+15-file archive0fe9414ef6c43cd7e45fe7cacaa715add9630f4fd103057d8e98addb0271befe
+and5-component SBOM were independently digest/source checked. Registry bytes/
+SHA512/tag/source/workflow provenance and8 signatures/8 attestations pass.
+Archive+registry each8 actual ESM/CJS consumers, strict no-ambient .mts/.cts,
+legacy roots/audit0 and15 native synthetic checks per Chromium/WebKit pass;7703
+bytes/0external. Original32 WAV/96 scenarios/288 emitted buffers per format match
+in each install. See ../evidence/release-verification.json. No physical mic/echo/
+phone/latency or cost qualification, model/service change or hosted admission.

@@ -294,28 +294,35 @@ export function VoiceConsumer() {
 
 ### Registering Intents
 
-You can register voice intents that map certain phrases or regex patterns to custom handlers. These handlers run instead of the generic `activate` callback when the intent matches.
+Call `useCartVoiceIntent(addItem)` at the top level of your cart component.
+Pass a callback that returns `true` when it adds the item and `false` otherwise.
+A matching registered handler runs in place of the generic `activate` callback.
 
 ```ts
-import { registerVoiceIntents, unregisterVoiceIntents } from "@plasius/voice";
+import { useEffect } from "react";
+import { useVoiceIntents } from "@plasius/voice";
 
-// Register intents for a page or origin
-registerVoiceIntents("CartPage", [
-  {
-    name: "cart.addItem",
-    patterns: [/add to (cart|basket|bag)/i],
-    handler: async (utterance) => {
-      console.log("Adding item:", utterance);
-      return { status: "success" };
-    },
-  },
-]);
+export function useCartVoiceIntent(addItem: () => boolean) {
+  const { registerVoiceIntents, unregisterVoiceIntents } = useVoiceIntents({
+    origin: "CartPage",
+  });
 
-// Later, you can unregister them by origin or by specific names
-unregisterVoiceIntents("CartPage", ["cart.addItem"]);
+  useEffect(() => {
+    registerVoiceIntents("CartPage", [
+      {
+        name: "cart.addItem",
+        patterns: [/add to (cart|basket|bag)/i],
+        handler: () => addItem(),
+      },
+    ]);
+
+    return () => unregisterVoiceIntents("CartPage", ["cart.addItem"]);
+  }, [addItem, registerVoiceIntents, unregisterVoiceIntents]);
+}
 ```
 
-This lets you scope voice commands by page (or use `"*"` as the origin for global commands).
+The effect removes only `cart.addItem` when the callback changes or the component
+unmounts. Use `"*"` as the registration origin for global commands.
 
 For focused surfaces such as the Player System, add a runtime scope to each
 registration and pass the active routing context to `useVoiceIntents`. Pane

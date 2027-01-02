@@ -559,6 +559,22 @@ belongs only to the recorded revision and must not be interpreted as current
 capture evidence. Hosts must separately establish recognition and semantic
 qualification; this does not provide confidence where a recognizer has none or
 restore unrecognized acoustic intent.
+An optional, separately consent-scoped `createEphemeralExactFinalBoundary`
+may be installed as `exactFinalCheck` for a local or remote recorded-engine
+configuration. It is advisory only, does not gate or change ordinary text,
+intent or delivery routing, and is not installed by default. The package
+accepts only its own created handle, exact explicitly final unambiguous source,
+matching recorder/source/session/capture and current host consent. The trusted
+local checker independently receives original recognized bytes first and
+normalized bytes second under a short abortable operation; neither the raw
+text nor the check outcome is stored or emitted by voice. The metadata-only
+outcome callback is not action authority. Revoke/close, capture change, mute,
+permission denial, engine replacement or disposal cancel and clear package
+references. JavaScript immutable strings cannot be physically scrubbed after a
+trusted checker receives them; that checker must honor abortion and refrain
+from storing, logging, displaying or sending the text. This is not recognition
+confidence or prosody/intent qualification.
+
 Identical spoken commands in separate final events remain separate; interim
 events, retained transcript, and empty final text do not trigger dispatch.
 Custom reducer-backed stores must implement this final-event record and

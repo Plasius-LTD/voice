@@ -6,6 +6,7 @@ import {
   _getSRInstances,
 } from "./mocks/speechrecognition.mock.js";
 import { createGlobalVoiceStore } from "../src/stores/global.store.js";
+import {createEphemeralExactFinalBoundary,type ExactFinalPorts,type EphemeralExactFinalBoundary} from "../src/engine/ephemeralExactFinal.js";
 import {
   createFetchRemoteRecognitionClient,
   normalizeRemoteSpeechRecognitionResult,
@@ -199,6 +200,30 @@ describe("remote speech recognition fallback", () => {
     act(()=>{store.dispatch({type:"EVT/START"});});expect(store.getState().captureRevision).not.toBe(old);
     await act(async()=>finish({transcript:"Help.",confidence:.9,isFinal:true}));
     await waitFor(()=>expect(store.getState().transcript).toBe("Help."));expect(store.getState().finalUtterance).toEqual({text:"Help."});
+  });
+
+  it.each(["local","remote"] as const)("checks exact opt-in %s source and normalized independently without retaining raw in ordinary event",async mode=>{
+    setSpeechRecognitionCtor(undefined);const store=createGlobalVoiceStore(),consent=new AbortController();let sessionId="";
+    const check=vi.fn<ExactFinalPorts['check']>(async()=>true),onChecked=vi.fn<NonNullable<ExactFinalPorts['onChecked']>>();const boundary=createEphemeralExactFinalBoundary({source:mode,consentRevision:"fixture",consentSignal:consent.signal,maxUnits:100,operationMs:1000},{authorize:()=>true,check,onChecked});
+    const client:RemoteSpeechRecognitionClient=vi.fn(async request=>{sessionId=request.sessionId;return {transcript:"  Help.  ",isFinal:true};});
+    const {result}=renderHook(()=>useSpeechRecognitionEngine({lang:"en-GB",mode,interim:false,continuous:false,globalStore:store,localRecognition:{enabled:true,client,exactFinalCheck:boundary},remoteRecognition:{enabled:true,client,exactFinalCheck:boundary}}));
+    await act(async()=>result.current.start());const revision=store.getState().captureRevision;await act(async()=>result.current.stop());await waitFor(()=>expect(onChecked).toHaveBeenCalledOnce());
+    expect(check.mock.calls.map(([stage,text])=>[stage,text])).toEqual([["original","  Help.  "],["normalized","Help."]]);expect(onChecked).toHaveBeenCalledExactlyOnceWith({source:mode,sessionId,captureRevision:revision,consentRevision:"fixture"});expect(store.getState().finalUtterance).toEqual({text:"Help."});expect(store.getState().transcript).toBe("Help.");expect(JSON.stringify(store.getState())).not.toContain("  Help.  ");boundary.close();
+  });
+  it("does not pass raw result to forged or wrong-source handles",async()=>{
+    setSpeechRecognitionCtor(undefined);const store=createGlobalVoiceStore();const forged={checkFinal:vi.fn(async()=>"checked" as const),close:vi.fn()} satisfies EphemeralExactFinalBoundary;
+    const client:RemoteSpeechRecognitionClient=vi.fn(async()=>({transcript:"  Help.  ",isFinal:true}));const {result}=renderHook(()=>useSpeechRecognitionEngine({lang:"en-GB",mode:"remote",interim:false,continuous:false,globalStore:store,remoteRecognition:{enabled:true,client,exactFinalCheck:forged}}));await act(async()=>result.current.start());await act(async()=>result.current.stop());await waitFor(()=>expect(store.getState().transcript).toBe("Help."));expect(forged.checkFinal).not.toHaveBeenCalled();
+  });
+  it("does not expose old recording raw bytes to a replacement opt-in boundary",async()=>{
+    setSpeechRecognitionCtor(undefined);const store=createGlobalVoiceStore(),consent=new AbortController();const check=vi.fn<ExactFinalPorts['check']>(async()=>true),other=vi.fn<ExactFinalPorts['check']>(async()=>true);
+    const make=(revision:string,fn:ExactFinalPorts['check'])=>createEphemeralExactFinalBoundary({source:"remote",consentRevision:revision,consentSignal:consent.signal,maxUnits:100,operationMs:1000},{authorize:()=>true,check:fn});const first=make("one",check),second=make("two",other);
+    const client:RemoteSpeechRecognitionClient=vi.fn(async()=>({transcript:"  Help.  ",isFinal:true}));const {result,rerender}=renderHook(({boundary})=>useSpeechRecognitionEngine({lang:"en-GB",mode:"remote",interim:false,continuous:false,globalStore:store,remoteRecognition:{enabled:true,client,exactFinalCheck:boundary}}),{initialProps:{boundary:first}});await act(async()=>result.current.start());rerender({boundary:second});await act(async()=>result.current.stop());await waitFor(()=>expect(store.getState().transcript).toBe("Help."));expect(check).not.toHaveBeenCalled();expect(other).not.toHaveBeenCalled();first.close();second.close();
+  });
+
+  it.each(["revision","mute","permission","dispose","revoke"] as const)("cancels pending opt-in raw checker on %s without final advisory outcome",async cause=>{
+    setSpeechRecognitionCtor(undefined);const store=createGlobalVoiceStore(),consent=new AbortController();let finish!:(value:boolean)=>void;const check=vi.fn<ExactFinalPorts['check']>(async()=>new Promise(resolve=>{finish=resolve;})),onChecked=vi.fn<NonNullable<ExactFinalPorts['onChecked']>>();const boundary=createEphemeralExactFinalBoundary({source:"remote",consentRevision:"fixture",consentSignal:consent.signal,maxUnits:100,operationMs:1000},{authorize:()=>true,check,onChecked});const client:RemoteSpeechRecognitionClient=vi.fn(async()=>({transcript:"  Help.  ",isFinal:true}));const {result,unmount}=renderHook(()=>useSpeechRecognitionEngine({lang:"en-GB",mode:"remote",interim:false,continuous:false,globalStore:store,remoteRecognition:{enabled:true,client,exactFinalCheck:boundary}}));await act(async()=>result.current.start());await act(async()=>result.current.stop());await waitFor(()=>expect(check).toHaveBeenCalledOnce());
+    await act(async()=>{if(cause==="revision")store.dispatch({type:"EVT/START"});else if(cause==="mute"){store.dispatch({type:"EVT/MUTE_CHANGED",payload:{muted:true}});store.dispatch({type:"EVT/MUTE_CHANGED",payload:{muted:false}});}else if(cause==="permission")store.dispatch({type:"INT/SET_PERMISSIONS",payload:{permission:"denied"}});else if(cause==="dispose")unmount();else consent.abort();});
+    expect(check.mock.calls[0]![3].aborted).toBe(true);finish(true);await Promise.resolve();expect(check).toHaveBeenCalledOnce();expect(onChecked).not.toHaveBeenCalled();expect(store.getState().finalUtterance).toEqual({text:"Help."});boundary.close();
   });
 
   it("uses remote recognition when Web Speech is unavailable", async () => {

@@ -9,6 +9,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 - **Added**
+  - Opt-in ephemeral exact-final advisory local check, independently checking original and normalized text under current consent without raw storage or default routing.
   - Advisory engine-reported confidence on the same explicit, unchanged final recognition event, with source/request/capture provenance and no intent decision or qualification.
 
 - **Changed**

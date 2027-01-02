@@ -71,3 +71,5 @@ export {
   type SpellCastingIntentMeta,
   type SpellCastingTargetMode,
 } from "./spellCasting.js";
+
+export {createEphemeralExactFinalBoundary,type EphemeralExactFinalBoundary,type ExactFinalPorts,type ExactFinalReceipt,type ExactFinalScope,type ExactFinalLife} from "./engine/ephemeralExactFinal.js";

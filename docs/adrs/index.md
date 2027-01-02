@@ -9,3 +9,5 @@
 - [ADR0006: Portable bounded audio turns](./adr-0006-portable-audio-turns.md)
 
 - [ADR0008: Final intent event identity](./adr-0008-final-intent-event-identity.md)
+
+- [ADR0009: Advisory reported recognition evidence](./adr-0009-advisory-reported-recognition-evidence.md)

@@ -319,20 +319,27 @@ export function isLocalSpeechRecognitionConfigured(
 
 export function normalizeRemoteSpeechRecognitionResult(
   result: RemoteSpeechRecognitionResult
-): { final?: string; partial?: string } {
+): { final?: string; partial?: string; reportedConfidence?: number } {
   if (typeof result === "string") {
     const final = result.replace(/\s+/g, " ").trim();
     return final ? { final } : {};
   }
 
-  const final = (result.transcript ?? result.text ?? "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const rawFinal = result.transcript ?? result.text ?? "";
+  const final = rawFinal.replace(/\s+/g, " ").trim();
   const partial = (result.partial ?? "").replace(/\s+/g, " ").trim();
 
+  // Scores only describe an explicitly final, unchanged exact source string.
+  // Do not lend evidence to normalization, conflicting text or a partial result.
+  const confidence = result.confidence;
+  const reportedConfidence = result.isFinal === true && final && rawFinal === final && !partial &&
+    (result.transcript === undefined || result.text === undefined || result.transcript === result.text) &&
+    typeof confidence === "number" && Number.isFinite(confidence) && confidence >= 0 && confidence <= 1
+    ? confidence : undefined;
   return {
     ...(final ? { final } : {}),
     ...(partial ? { partial } : {}),
+    ...(reportedConfidence !== undefined ? { reportedConfidence } : {}),
   };
 }
 
@@ -468,6 +475,7 @@ function useRecordedSpeechEngine(
     recognition?: RemoteSpeechRecognitionConfig;
     client: RemoteSpeechRecognitionClient | null;
     telemetryPrefix: string;
+    recognitionSource: "local" | "remote";
     notConfiguredMessage: string;
     unsupportedMessage: string;
     defaultMaxRecordingMs?: number;
@@ -591,6 +599,7 @@ function useRecordedSpeechEngine(
     const submit = async (
       sessionId: string,
       chunks: Blob[],
+      captureRevision: number | undefined,
       mimeType?: string,
       deviceId?: string | null
     ) => {
@@ -628,7 +637,11 @@ function useRecordedSpeechEngine(
         emit(`${opts.telemetryPrefix}:session-partial`, { sessionId });
       }
       if (normalized.final) {
-        store.dispatch({ type: "EVT/FINAL", payload: { text: normalized.final } });
+        const reportedRecognition = normalized.reportedConfidence !== undefined && captureRevision !== undefined &&
+          captureRevision === store.getState().captureRevision
+          ? {kind:"engine-reported" as const, source:opts.recognitionSource, sessionId, captureRevision, confidence:normalized.reportedConfidence}
+          : undefined;
+        store.dispatch({ type: "EVT/FINAL", payload: { text: normalized.final, ...(reportedRecognition ? {reportedRecognition} : {}) } });
         emit(`${opts.telemetryPrefix}:session-final`, { sessionId });
       }
     };
@@ -706,6 +719,7 @@ function useRecordedSpeechEngine(
         };
         const recorder = new MR(stream, recorderOptions);
         recorderRef.current = recorder;
+        let recordingRevision: number | undefined;
 
         recorder.ondataavailable = (event: any) => {
           if (event?.data?.size) chunksRef.current.push(event.data);
@@ -718,6 +732,9 @@ function useRecordedSpeechEngine(
             endedAt: undefined,
             lastError: undefined,
           });
+          // The recorder owns the revision established at its actual start,
+          // not whichever later request happens to be active at submission.
+          recordingRevision = (store.getState().captureRevision ?? 0) + 1;
           store.dispatch({ type: "EVT/START" });
           emit(`${opts.telemetryPrefix}:session-start`, {
             sessionId,
@@ -757,7 +774,7 @@ function useRecordedSpeechEngine(
           }
 
           const submitPromise = shouldSubmit
-            ? submit(sessionId, chunks, currentMimeType, currentDeviceId).catch(
+            ? submit(sessionId, chunks, recordingRevision, currentMimeType, currentDeviceId).catch(
                 (error) => {
                   if (isAbortError(error)) return;
                   fail(error);
@@ -873,6 +890,7 @@ function useRecordedSpeechEngine(
     enabled,
     opts.notConfiguredMessage,
     opts.telemetryPrefix,
+    opts.recognitionSource,
     opts.unsupportedMessage,
     store,
   ]);
@@ -931,6 +949,7 @@ export function useRemoteSpeechEngine(
     recognition: opts.remoteRecognition,
     client,
     telemetryPrefix: "remote-speech",
+    recognitionSource: "remote",
     notConfiguredMessage: "Remote speech recognition client is not configured.",
     unsupportedMessage:
       "Remote speech recognition requires getUserMedia and MediaRecorder.",
@@ -949,6 +968,7 @@ export function useLocalSpeechEngine(
     recognition: opts.localRecognition,
     client: configured ? (opts.localRecognition?.client ?? null) : null,
     telemetryPrefix: "local-speech",
+    recognitionSource: "local",
     notConfiguredMessage: "Local speech recognition client is not configured.",
     unsupportedMessage:
       "Local speech recognition requires getUserMedia and MediaRecorder.",

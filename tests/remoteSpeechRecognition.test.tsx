@@ -8,6 +8,7 @@ import {
 import { createGlobalVoiceStore } from "../src/stores/global.store.js";
 import {
   createFetchRemoteRecognitionClient,
+  normalizeRemoteSpeechRecognitionResult,
   type LocalSpeechRecognitionClient,
   type RemoteSpeechRecognitionClient,
   useRemoteSpeechEngine,
@@ -152,6 +153,52 @@ describe("remote speech recognition fallback", () => {
     expect(form.get("sessionId")).toBe("session-1");
     expect(form.get("mimeType")).toBe("audio/webm");
     expect(form.get("source")).toBe("search-panel");
+  });
+
+  it("preserves only explicit unmodified final reported confidence (never inferred or calibrated)", () => {
+    for (const confidence of [0, .72, 1]) {
+      expect(normalizeRemoteSpeechRecognitionResult({transcript:"Help.",confidence,isFinal:true})).toEqual({final:"Help.",reportedConfidence:confidence});
+      expect(normalizeRemoteSpeechRecognitionResult({text:"Help.",confidence,isFinal:true})).toEqual({final:"Help.",reportedConfidence:confidence});
+    }
+    for(const value of [
+      {transcript:"Help.",confidence:.8}, {transcript:"Help.",confidence:.8,isFinal:false},
+      {transcript:" Help. ",confidence:.8,isFinal:true}, {transcript:"Help.",text:"Held.",confidence:.8,isFinal:true},
+      {transcript:"Help.",partial:"Help",confidence:.8,isFinal:true},
+      ...[-1,2,Infinity,NaN].map(confidence=>({transcript:"Help.",confidence,isFinal:true})),
+    ]) expect(normalizeRemoteSpeechRecognitionResult(value)).not.toHaveProperty("reportedConfidence");
+    expect(normalizeRemoteSpeechRecognitionResult("Help.")).toEqual({final:"Help."});
+    expect(normalizeRemoteSpeechRecognitionResult({partial:"Help",confidence:.8,isFinal:true})).toEqual({partial:"Help"});
+  });
+
+  it.each(["local","remote"] as const)("binds reported %s evidence to exact capture event and does not copy it to next identical final",async mode=>{
+    setSpeechRecognitionCtor(undefined);
+    const store=createGlobalVoiceStore();let sessionId="";let turn=0;
+    const client: RemoteSpeechRecognitionClient=vi.fn(async request=>{sessionId=request.sessionId;return ++turn===1?{transcript:"Help.",confidence:.72,isFinal:true}:{transcript:"Help.",isFinal:true};});
+    const {result}=renderHook(()=>useSpeechRecognitionEngine({lang:"en-GB",mode,interim:false,continuous:false,globalStore:store,localRecognition:{enabled:true,client},remoteRecognition:{enabled:true,client}}));
+    await act(async()=>result.current.start());const captureRevision=store.getState().captureRevision;await act(async()=>result.current.stop());
+    await waitFor(()=>expect(store.getState().finalUtterance).toEqual({text:"Help.",reportedRecognition:{kind:"engine-reported",source:mode,sessionId,captureRevision,confidence:.72}}));
+    const first=store.getState().finalUtterance!;expect(Object.isFrozen(first)).toBe(true);expect(Object.isFrozen(first.reportedRecognition)).toBe(true);
+    await act(async()=>result.current.start());await act(async()=>result.current.stop());
+    await waitFor(()=>expect(store.getState().transcript).toBe("Help. Help."));expect(store.getState().finalUtterance).toEqual({text:"Help."});expect(store.getState().finalUtterance).not.toBe(first);
+  });
+
+  it("does not label old recorded audio with a newer revision created before submit",async()=>{
+    setSpeechRecognitionCtor(undefined);const store=createGlobalVoiceStore();
+    const client:RemoteSpeechRecognitionClient=vi.fn(async()=>({transcript:"Help.",confidence:.9,isFinal:true}));
+    const {result}=renderHook(()=>useSpeechRecognitionEngine({lang:"en-GB",mode:"remote",interim:false,continuous:false,globalStore:store,remoteRecognition:{enabled:true,client}}));
+    await act(async()=>result.current.start());const old=store.getState().captureRevision;
+    act(()=>{store.dispatch({type:"EVT/START"});});expect(store.getState().captureRevision).not.toBe(old);
+    await act(async()=>result.current.stop());await waitFor(()=>expect(store.getState().transcript).toBe("Help."));expect(store.getState().finalUtterance).toEqual({text:"Help."});
+  });
+
+  it("does not bind delayed reported evidence to a different current capture revision",async()=>{
+    setSpeechRecognitionCtor(undefined);const store=createGlobalVoiceStore();let finish!:(value:{transcript:string;confidence:number;isFinal:true})=>void;
+    const client:RemoteSpeechRecognitionClient=vi.fn(async()=>new Promise(resolve=>{finish=resolve;}));
+    const {result}=renderHook(()=>useSpeechRecognitionEngine({lang:"en-GB",mode:"remote",interim:false,continuous:false,globalStore:store,remoteRecognition:{enabled:true,client}}));
+    await act(async()=>result.current.start());const old=store.getState().captureRevision;await act(async()=>result.current.stop());await waitFor(()=>expect(client).toHaveBeenCalledOnce());
+    act(()=>{store.dispatch({type:"EVT/START"});});expect(store.getState().captureRevision).not.toBe(old);
+    await act(async()=>finish({transcript:"Help.",confidence:.9,isFinal:true}));
+    await waitFor(()=>expect(store.getState().transcript).toBe("Help."));expect(store.getState().finalUtterance).toEqual({text:"Help."});
   });
 
   it("uses remote recognition when Web Speech is unavailable", async () => {

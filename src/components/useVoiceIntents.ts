@@ -209,8 +209,8 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
     return crypto.randomUUID();
   }, [store, origin, safeTrack]);
   
-  const prevFinalRef = useRef<string>("");
-  const localSessionRef = useRef<{ sessionId: string | null; lastListening: boolean }>({
+  const localSessionRef = useRef<{ store: GlobalVoiceStore; sessionId: string | null; lastListening: boolean }>({
+    store,
     sessionId: null,
     lastListening: false,
   });
@@ -219,7 +219,6 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
     const sid = ensureSessionId();
     if (!sid) return;
     safeTrack("ui.voice", { phase: "start", origin, lang });
-    prevFinalRef.current = store.getState().transcript || "";
     localSessionRef.current.sessionId = sid;
     localSessionRef.current.lastListening = false;
     store.dispatch({
@@ -255,6 +254,15 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
       stop: stopVoice,
     }
   });
+  // A callback-only re-subscription does not change the routing context.
+  // A committed scope change or unmount does invalidate prior completion.
+  const scopeTokenRef = useRef<object | null>(null);
+  useEffect(() => {
+    const token = {};
+    scopeTokenRef.current = token;
+    return () => { scopeTokenRef.current = null; };
+  }, [store, origin, focusedPane, combatSafe, allowedCommandFamiliesKey, lang, interim, continuous]);
+
   // Bind to global store & keep view in sync — adapter only (no engine creation here)
   useEffect(() => {
     // Set engine configuration (consumed by whichever engine/provider is mounted elsewhere)
@@ -262,6 +270,14 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
       type: "INT/SET_CONFIG",
       payload: { lang, interim: !!interim, continuous: !!continuous },
     });
+
+    // Mounting or switching focus/store must not replay retained final history.
+    if (localSessionRef.current.store !== store) {
+      localSessionRef.current = { store, sessionId: null, lastListening: false };
+    }
+    let previousFinal = store.getState().finalUtterance;
+    const scopeToken = scopeTokenRef.current;
+    let active = true;
 
     // Initialize view from the current global state
     setView((v) => ({
@@ -312,9 +328,19 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
       localSessionRef.current.lastListening = listening;
 
       // Process new final transcripts → intents/activation/telemetry
-      if (s.transcript && s.transcript !== prevFinalRef.current) {
-        prevFinalRef.current = s.transcript;
-        const text = redact ? redact(s.transcript) : s.transcript;
+      const final = s.finalUtterance;
+      if (final && final !== previousFinal) {
+        previousFinal = final;
+        const sessionId = localSessionRef.current.sessionId;
+        if (!sessionId) return;
+        const captureRevision = s.captureRevision;
+        const isCurrent = () => {
+          const current = store.getState();
+          return scopeToken !== null && scopeTokenRef.current === scopeToken
+            && current.captureRevision === captureRevision
+            && current.finalUtterance === final && localSessionRef.current.sessionId === sessionId;
+        };
+        const text = redact ? redact(final.text) : final.text;
         const context: VoiceIntentContext = {
           focusedPane,
           combatSafe,
@@ -324,18 +350,26 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
         safeTrack("ui.voice", {
           phase: "final",
           origin,
-          sessionId: localSessionRef.current.sessionId,
+          sessionId,
           transcript: text,
         });
         safeTrack("ui.voice", {
           phase: "intent",
           origin,
-          sessionId: localSessionRef.current.sessionId,
+          sessionId,
           intent: inferred.name,
           params: inferred.params,
         });
 
         const runRegistered = () => {
+          if (inferred.registration) {
+            const current = intentRegistry.get(inferred.registration.origin);
+            const registered = inferred.registration.intent;
+            // Keep the matched registration, not another same-name handler.
+            if (!current?.includes(registered) || !isVoiceIntentAllowed(registered, context)) return "no-match";
+            return registered.handler({ sessionId, origin, lang: s.lang, params: inferred.params });
+          }
+          // Preserve the existing named fallback for default inference.
           const lists = [
             origin ? intentRegistry.get(origin) : undefined,
             intentRegistry.get("*"),
@@ -346,7 +380,7 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
             )?.handler;
             if (match)
               return match({
-                sessionId: localSessionRef.current.sessionId!,
+                sessionId,
                 origin,
                 lang: s.lang,
                 params: inferred.params,
@@ -354,13 +388,14 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
           }
           return undefined;
         };
+        if (!active || !isCurrent()) return;
         const maybeFromRegistry = runRegistered();
         const maybe =
           maybeFromRegistry !== undefined
             ? maybeFromRegistry
             : typeof activate === "function"
               ? activate(inferred.name, {
-                  sessionId: localSessionRef.current.sessionId!,
+                  sessionId,
                   origin,
                   lang: s.lang,
                   params: inferred.params,
@@ -374,12 +409,12 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
             safeTrack("ui.voice", {
               phase: "activate",
               origin,
-              sessionId: localSessionRef.current.sessionId,
+              sessionId,
               intent: inferred.name,
               activationResult,
               params: inferred.params,
             });
-            if (!continuous) {
+            if (!continuous && isCurrent()) {
               store.dispatch({ type: "REQ/STOP" });
             }
           })
@@ -387,7 +422,7 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
             safeTrack("ui.voice", {
               phase: "error",
               origin,
-              sessionId: localSessionRef.current.sessionId,
+              sessionId,
               error: String(err),
             });
           });
@@ -395,6 +430,7 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
     });
 
     return () => {
+      active = false;
       unsub();
     };
   }, [
@@ -428,13 +464,20 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
 // ──────────────────────────────────────────────────────────────────────────────
 // Intent inference (kept local to this adapter)
 // ──────────────────────────────────────────────────────────────────────────────
+type ResolvedVoiceIntent = {
+  name: string;
+  params?: Record<string, unknown>;
+  registration?: { origin: string; intent: RegisteredIntent };
+};
+
 function resolveRegisteredIntent(
   text: string,
   origin?: string,
   context: VoiceIntentContext = {}
-): { name: string; params?: Record<string, unknown> } | null {
+): ResolvedVoiceIntent | null {
   const hay = text.toLowerCase();
-  const testList = (list?: RegisteredIntent[]) => {
+  const testList = (registrationOrigin: string): ResolvedVoiceIntent | null => {
+    const list = intentRegistry.get(registrationOrigin);
     if (!list) return null;
     for (const i of list) {
       if (!isVoiceIntentAllowed(i, context)) continue;
@@ -445,17 +488,17 @@ function resolveRegisteredIntent(
             `\\b${p.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&").replace(/\\s+/g, "\\s+")}\\b`,
             "i"
           );
-          if (re.test(hay)) return { name: i.name, params: { utterance: text } };
+          if (re.test(hay)) return { name: i.name, params: { utterance: text }, registration: { origin: registrationOrigin, intent: i } };
         } else if (p.test(hay)) {
-          return { name: i.name, params: { utterance: text } };
+          return { name: i.name, params: { utterance: text }, registration: { origin: registrationOrigin, intent: i } };
         }
       }
     }
     return null;
   };
   return (
-    testList(intentRegistry.get(origin || "")) ||
-    testList(intentRegistry.get("*")) ||
+    testList(origin || "") ||
+    testList("*") ||
     null
   );
 }
@@ -464,7 +507,7 @@ function inferIntent(
   text: string,
   origin?: string,
   context: VoiceIntentContext = {}
-): { name: string; params?: Record<string, unknown> } {
+): ResolvedVoiceIntent {
   return resolveRegisteredIntent(text, origin, context) ?? defaultInferIntent(text);
 }
 

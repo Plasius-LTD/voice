@@ -13,6 +13,10 @@ export type GlobalVoiceState = {
   // User-visible speech output
   partial: string;
   transcript: string;
+  /** Latest individual nonempty final event; reference identity changes per final. */
+  finalUtterance?: Readonly<{ text: string }>;
+  /** Distinguishes new requests/engine starts from old one-shot completions. */
+  captureRevision?: number;
 
   // Device & permissions
   muted: boolean;
@@ -119,7 +123,7 @@ export const createGlobalVoiceStore = (
       }
 
       case "REQ/START": {
-        const next = { ...state, wantListening: true, lastError: undefined };
+        const next = { ...state, wantListening: true, lastError: undefined, captureRevision: (state.captureRevision ?? 0) + 1 };
         if (action.payload?.lang) next.lang = action.payload.lang;
         if (typeof action.payload?.interim === "boolean")
           next.interim = !!action.payload.interim;
@@ -132,17 +136,17 @@ export const createGlobalVoiceStore = (
         return { ...state, wantListening: false };
 
       case "EVT/START":
-        return { ...state, listening: true, partial: "" };
+        return { ...state, listening: true, partial: "", captureRevision: (state.captureRevision ?? 0) + 1 };
 
       case "EVT/PARTIAL":
         return { ...state, partial: action.payload.text };
 
       case "EVT/FINAL": {
-        const t = action.payload.text.trim();
+        const t = action.payload.text.replace(/\s+/g, " ").trim();
         const nextTx = ((state.transcript ? state.transcript + " " : "") + t)
           .replace(/\s+/g, " ")
           .trim();
-        return { ...state, transcript: nextTx, partial: "" };
+        return { ...state, transcript: nextTx, partial: "", ...(t ? { finalUtterance: Object.freeze({ text: t }) } : {}) };
       }
 
       case "EVT/ERROR":
@@ -200,6 +204,7 @@ export const createGlobalVoiceStore = (
     continuous: false,
     partial: "",
     transcript: "",
+    captureRevision: 0,
     muted: false,
     deviceId: null,
     deviceList: [],

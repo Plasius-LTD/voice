@@ -27,6 +27,7 @@ export {
   createGlobalVoiceStore,
   globalVoiceStore,
   type GlobalVoiceStore,
+  type ReportedRecognitionEvidence,
 } from "./stores/global.store.js";
 export {
   useWebSpeechEngine,

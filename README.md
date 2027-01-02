@@ -548,6 +548,17 @@ complete-input validation, workflow/reviewer policy or rollout was relaxed.
 `useVoiceIntents` continues exposing the accumulated `transcript` for display,
 but routes only the most recent nonempty `EVT/FINAL` event. Every such event
 has a distinct immutable `finalUtterance` record in `createGlobalVoiceStore`.
+An explicitly final local or remote recognizer response may also contain an
+advisory `reportedRecognition` on that same event: the supplied finite score,
+source engine, request session identity and exact capture revision. The source
+text must be unchanged and not conflict with another text field or partial
+result. Missing, malformed or stale scores are omitted; they are never inferred,
+carried to another event, calibrated, or used to authorize or route an intent.
+The retained last event may remain visible during a later capture; its evidence
+belongs only to the recorded revision and must not be interpreted as current
+capture evidence. Hosts must separately establish recognition and semantic
+qualification; this does not provide confidence where a recognizer has none or
+restore unrecognized acoustic intent.
 Identical spoken commands in separate final events remain separate; interim
 events, retained transcript, and empty final text do not trigger dispatch.
 Custom reducer-backed stores must implement this final-event record and

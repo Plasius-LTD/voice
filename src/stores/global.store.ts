@@ -1,5 +1,13 @@
 import { createStore, Store } from "@plasius/react-state";
 
+/** Advisory recognizer-supplied score, not calibrated confidence or action authority. */
+export type ReportedRecognitionEvidence = Readonly<{
+  kind: "engine-reported";
+  source: "local" | "remote";
+  sessionId: string;
+  captureRevision: number;
+  confidence: number;
+}>;
 export type GlobalVoiceState = {
   // Intent vs actual
   wantListening: boolean;
@@ -14,7 +22,7 @@ export type GlobalVoiceState = {
   partial: string;
   transcript: string;
   /** Latest individual nonempty final event; reference identity changes per final. */
-  finalUtterance?: Readonly<{ text: string }>;
+  finalUtterance?: Readonly<{ text: string; reportedRecognition?: ReportedRecognitionEvidence }>;
   /** Distinguishes new requests/engine starts from old one-shot completions. */
   captureRevision?: number;
 
@@ -68,7 +76,7 @@ export type GlobalVoiceAction =
   // Engine event mirrors
   | { type: "EVT/START" }
   | { type: "EVT/PARTIAL"; payload: { text: string } }
-  | { type: "EVT/FINAL"; payload: { text: string } }
+  | { type: "EVT/FINAL"; payload: { text: string; reportedRecognition?: ReportedRecognitionEvidence } }
   | { type: "EVT/ERROR"; payload: { error: string } }
   | { type: "EVT/END" }
 
@@ -146,7 +154,15 @@ export const createGlobalVoiceStore = (
         const nextTx = ((state.transcript ? state.transcript + " " : "") + t)
           .replace(/\s+/g, " ")
           .trim();
-        return { ...state, transcript: nextTx, partial: "", ...(t ? { finalUtterance: Object.freeze({ text: t }) } : {}) };
+        const evidence = action.payload.reportedRecognition;
+        const reportedRecognition = evidence && t === action.payload.text &&
+          evidence.kind === "engine-reported" && (evidence.source === "local" || evidence.source === "remote") &&
+          typeof evidence.sessionId === "string" && evidence.sessionId.length > 0 && evidence.sessionId.length <= 128 &&
+          Number.isSafeInteger(evidence.captureRevision) && evidence.captureRevision >= 0 && evidence.captureRevision === state.captureRevision &&
+          typeof evidence.confidence === "number" && Number.isFinite(evidence.confidence) && evidence.confidence >= 0 && evidence.confidence <= 1
+          ? Object.freeze({kind:evidence.kind,source:evidence.source,sessionId:evidence.sessionId,captureRevision:evidence.captureRevision,confidence:evidence.confidence})
+          : undefined;
+        return { ...state, transcript: nextTx, partial: "", ...(t ? { finalUtterance: Object.freeze({ text: t, ...(reportedRecognition ? { reportedRecognition } : {}) }) } : {}) };
       }
 
       case "EVT/ERROR":

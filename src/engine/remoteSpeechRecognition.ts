@@ -6,6 +6,7 @@ import {
   type GlobalVoiceStore,
 } from "../stores/global.store.js";
 import type { EngineState, WebSpeechEngine } from "./useWebSpeechEngine.js";
+import {isEphemeralExactFinalBoundary,type EphemeralExactFinalBoundary} from "./ephemeralExactFinal.js";
 
 export type RemoteSpeechRecognitionRequest = {
   audio: Blob;
@@ -79,6 +80,8 @@ export type RemoteSpeechRecognitionConfig = {
   parseResponse?: (
     response: Response
   ) => Promise<RemoteSpeechRecognitionResult>;
+  /** Explicit local advisory exact-final check; never changes default text or intent routing. */
+  exactFinalCheck?: EphemeralExactFinalBoundary;
   chunkMs?: number;
   maxRecordingMs?: number;
   mimeTypes?: readonly string[];
@@ -498,6 +501,7 @@ function useRecordedSpeechEngine(
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  const exactCheckRef = useRef<{boundary:EphemeralExactFinalBoundary;controller:AbortController}|null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeSessionRef = useRef<string | null>(null);
   const startRequestRef = useRef(0);
@@ -518,6 +522,12 @@ function useRecordedSpeechEngine(
   clientRef.current = client;
   recognitionRef.current = recognition;
   defaultMaxRecordingMsRef.current = opts.defaultMaxRecordingMs;
+
+  const exactBoundary = recognition?.exactFinalCheck;
+  useEffect(() => () => {
+    const pending=exactCheckRef.current;
+    if(pending?.boundary===exactBoundary)pending?.controller.abort();
+  }, [exactBoundary]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -567,6 +577,7 @@ function useRecordedSpeechEngine(
     if (!enabled) return;
     const localCleanups: (() => void)[] = [];
     cleanupsRef.current = localCleanups;
+    const cancelExactCheck=()=>{exactCheckRef.current?.controller.abort();exactCheckRef.current=null;};
 
     const clearChunkTimer = () => {
       if (timerRef.current) {
@@ -600,6 +611,7 @@ function useRecordedSpeechEngine(
       sessionId: string,
       chunks: Blob[],
       captureRevision: number | undefined,
+      exactFinalCheck: EphemeralExactFinalBoundary | undefined,
       mimeType?: string,
       deviceId?: string | null
     ) => {
@@ -643,6 +655,17 @@ function useRecordedSpeechEngine(
           : undefined;
         store.dispatch({ type: "EVT/FINAL", payload: { text: normalized.final, ...(reportedRecognition ? {reportedRecognition} : {}) } });
         emit(`${opts.telemetryPrefix}:session-final`, { sessionId });
+        // Explicit advisory local path. Ordinary final text/dispatch is already
+        // unchanged; raw source never enters the store or telemetry.
+        const isCurrent=()=>!disposedRef.current&&enabledRef.current&&
+          recognitionRef.current?.exactFinalCheck===exactFinalCheck&&captureRevision===store.getState().captureRevision&&
+          !store.getState().muted&&store.getState().permission!=="denied"&&store.getState().permission!=="unsupported";
+        if(isEphemeralExactFinalBoundary(exactFinalCheck)&&captureRevision!==undefined&&isCurrent()){
+          cancelExactCheck();const controller=new AbortController();const pending={boundary:exactFinalCheck,controller};exactCheckRef.current=pending;
+          // A host-supplied boundary may fail; never report its errors/text via voice diagnostics.
+          try{void exactFinalCheck.checkFinal(result,normalized.final,{source:opts.recognitionSource,sessionId,captureRevision},{signal:controller.signal,isCurrent}).catch(()=>{}).finally(()=>{if(exactCheckRef.current===pending)exactCheckRef.current=null;});}
+          catch{if(exactCheckRef.current===pending)exactCheckRef.current=null;controller.abort();}
+        }
       }
     };
 
@@ -693,6 +716,9 @@ function useRecordedSpeechEngine(
       const requestedDeviceId = state.deviceId ?? null;
       chunksRef.current = [];
       const currentRecognition = recognitionRef.current;
+      // Capture opt-in before recording. A later new grant/controller cannot
+      // retroactively receive the source of an already-started capture.
+      const recordingBoundary = currentRecognition?.exactFinalCheck;
 
       try {
         const stream = await mediaDevices.getUserMedia(
@@ -774,7 +800,7 @@ function useRecordedSpeechEngine(
           }
 
           const submitPromise = shouldSubmit
-            ? submit(sessionId, chunks, recordingRevision, currentMimeType, currentDeviceId).catch(
+            ? submit(sessionId, chunks, recordingRevision, recordingBoundary, currentMimeType, currentDeviceId).catch(
                 (error) => {
                   if (isAbortError(error)) return;
                   fail(error);
@@ -867,8 +893,10 @@ function useRecordedSpeechEngine(
 
     const unsubWant = store.subscribeToKey("wantListening", syncWantedState);
     localCleanups.push(unsubWant);
-    const unsubMuted = store.subscribeToKey("muted", syncWantedState);
+    const unsubMuted = store.subscribeToKey("muted", () => {if(store.getState().muted)cancelExactCheck();syncWantedState();});
     localCleanups.push(unsubMuted);
+    localCleanups.push(store.subscribeToKey("captureRevision", cancelExactCheck));
+    localCleanups.push(store.subscribeToKey("permission", ()=>{const permission=store.getState().permission;if(permission==="denied"||permission==="unsupported")cancelExactCheck();}));
     const unsubDevice = store.subscribeToKey("deviceId", () => {
       if (store.getState().wantListening) {
         stopRemote({ restart: true });
@@ -879,6 +907,7 @@ function useRecordedSpeechEngine(
     syncWantedState();
 
     return () => {
+      cancelExactCheck();
       for (const cleanup of localCleanups.splice(0)) {
         try {
           cleanup();
@@ -909,6 +938,8 @@ function useRecordedSpeechEngine(
         store.dispatch({ type: "REQ/STOP" });
         abortRef.current?.abort();
         abortRef.current = null;
+        exactCheckRef.current?.controller.abort();
+        exactCheckRef.current = null;
         for (const cleanup of cleanupsRef.current.splice(0)) {
           try {
             cleanup();

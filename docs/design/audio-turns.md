@@ -89,3 +89,15 @@ legacy roots/audit0 and19 native synthetic checks per Chromium/WebKit pass;8666
 bytes/0external. Original32WAV/96turn/288emitted plus24 oversized-prefix vectors
 per format match in both installs. No physical capture/echo/iPhone or cost proof.
 See ../evidence/audio-prefix-release-verification.json.
+
+### Retained final-block energy accounting (Task72)
+
+When an active turn reaches its configured maximum within an incoming block,
+only its retained prefix contributes to RMS/voiced/silence accounting. A loud
+discarded suffix cannot satisfy the minimum retained speech duration; a quiet
+discarded suffix cannot suppress qualifying retained speech. Existing finite
+input validation still checks the whole bounded incoming block before any state
+mutation. Idle/pre-roll/onset behavior, pause/minimum/maximum policy and exact
+retained PCM bytes are unchanged. Synthetic loud/quiet discarded-tail controls
+and an ordinary positive capped turn exercise this correction, not microphone,
+STT, echo or physical-device performance.

@@ -15,7 +15,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
   - (placeholder)
 
 - **Fixed**
-  - (placeholder)
+  - Account only retained final-block samples in audio-turn RMS classification
+    when an active utterance reaches its configured duration cap.
 
 - **Security**
   - (placeholder)

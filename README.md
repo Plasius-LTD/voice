@@ -467,6 +467,8 @@ establish transcription completion or extend gameplay authority. A returned
 turn owns its copied samples; its chunk array is frozen.
 
 This is an RMS/noise-floor heuristic, not a human-speech or speaker-echo detector.
+At an active utterance duration cap, RMS speech/silence accounting uses only
+the retained final block prefix. Discarded samples cannot qualify or suppress a turn.
 The host owns permission, capture/worklet lifecycle, echo cancellation, audio
 focus, captions, accessibility, remote admission and disposal of delivered data.
 No speech or waveform is logged. WAV conversion uses box averaging and held

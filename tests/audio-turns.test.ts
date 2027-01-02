@@ -39,6 +39,39 @@ describe('bounded portable energy turn detection', () => {
     const partial = createAudioTurnDetector({ ...policy, sampleRate: 8000, maximumDurationMs: 1000 });
     const r = partial.push(block(voice, 8192));expect(r.turn!.reduce((sum, chunk) => sum + chunk.length, 0)).toBe(8000);
   });
+  function cappedTurn(retained:number,discarded:number) {
+    const detector=createAudioTurnDetector({...policy,sampleRate:8000,pauseMs:3000,minimumSpeechMs:200,onsetMs:100,preRollMs:150,maximumDurationMs:1000});
+    expect(detector.push(block(voice,800))).toEqual({speaking:true,startedAgoMs:100});
+    expect(detector.push(block(0,6400))).toEqual({speaking:true});
+    const final=block(discarded,8192);final.fill(retained,0,800);
+    return detector.push(final);
+  }
+  it('does not let a loud discarded suffix qualify too-short retained speech at the cap',()=>{
+    const result=cappedTurn(0,voice);expect(result.speaking).toBe(false);expect(result.turn).toBeUndefined();
+  });
+  it('does not let a quiet discarded suffix conceal enough retained speech at the cap',()=>{
+    const result=cappedTurn(.02,0);expect(result.speaking).toBe(false);
+    const samples=result.turn!.flatMap(chunk=>Array.from(chunk));
+    expect(samples).toHaveLength(8000);expect(samples.slice(0,800).every(value=>value===Math.fround(voice))).toBe(true);
+    expect(samples.slice(800,7200).every(value=>value===0)).toBe(true);
+    expect(samples.slice(7200).every(value=>value===Math.fround(.02))).toBe(true);
+  });
+  it('preserves exact retained bytes for an ordinary positive capped turn independent of louder tail',()=>{
+    const a=cappedTurn(voice,voice), b=cappedTurn(voice,.1);
+    expect(a.turn).toEqual(b.turn);expect(a.turn!.reduce((n,c)=>n+c.length,0)).toBe(8000);
+    expect(new Uint8Array(encodePcmWave(a.turn!,{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000}))).toEqual(new Uint8Array(encodePcmWave(b.turn!,{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000})));
+  });
+  it('finishes on the exact final sample and resets before another nonempty block',()=>{
+    const detector=createAudioTurnDetector({...policy,sampleRate:8000,pauseMs:3000,maximumDurationMs:1000});
+    expect(detector.push(block(voice,800))).toEqual({speaking:true,startedAgoMs:100});
+    expect(detector.push(block(voice,7199))).toEqual({speaking:true});
+    expect(()=>detector.push(block(voice,0))).toThrow(AudioTurnInputError);
+    const capped=detector.push(block(voice,1));
+    expect(capped.speaking).toBe(false);expect(capped.turn!.map(c=>c.length)).toEqual([800,7199,1]);
+    expect(new Uint8Array(encodePcmWave(capped.turn!,{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000}))).toEqual(new Uint8Array(encodePcmWave([block(voice,8000)],{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000})));
+    expect(detector.push(block(voice,1))).toEqual({speaking:false});
+    expect(detector.push(block(voice,799))).toEqual({speaking:true,startedAgoMs:100});
+  });
   it('bounds one-sample block bookkeeping independently of elapsed audio', () => {
     const detector = createAudioTurnDetector({ ...policy, sampleRate: 192000 });
     for (let i = 0; i < 24000; i++) expect(detector.push(block(0, 1))).toEqual({ speaking: false });

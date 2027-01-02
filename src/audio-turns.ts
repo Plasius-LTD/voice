@@ -58,8 +58,12 @@ export function createAudioTurnDetector(raw: AudioTurnPolicy): AudioTurnDetector
     reset,
     setPauseMs(value: number) { if (!integer(value, 250, 3000)) return invalid();pauseMs = value; },
     push(input: Float32Array): AudioTurnResult {
-      const block = copyBlock(input, 8192);let sum = 0;for (const sample of block) sum += sample * sample;
-      const rms = Math.sqrt(sum / block.length), speech = rms > Math.max(.009, noise * 3);let startedAgoMs: number | undefined;
+      const block = copyBlock(input, 8192);
+      // Only the prefix retained at an active turn's cap can count towards
+      // that turn's speech or silence. The discarded suffix cannot vote.
+      const retainedLength = active ? Math.min(block.length, maximum - total) : block.length;
+      let sum = 0;for (let i = 0; i < retainedLength; i++) { const sample = block[i]!;sum += sample * sample; }
+      const rms = Math.sqrt(sum / retainedLength), speech = rms > Math.max(.009, noise * 3);let startedAgoMs: number | undefined;
       if (!active) {
         pre.push(block);preSamples += block.length;
         while (pre.length > 1 && preSamples - pre[0]!.length > preWindow) preSamples -= pre.shift()!.length;
@@ -71,7 +75,8 @@ export function createAudioTurnDetector(raw: AudioTurnPolicy): AudioTurnDetector
         if (total > maximum) { let discard = total - maximum;chunks = chunks.flatMap(chunk => { if (discard >= chunk.length) { discard -= chunk.length;return []; }const kept = discard ? chunk.slice(discard) : chunk;discard = 0;return [kept]; });total = maximum; }
         voiced = Math.min(run, total);
       } else {
-        const length = Math.min(block.length, maximum - total);if (length) { chunks.push(length === block.length ? block : block.slice(0, length));total += length;chunks = compact(chunks, total); }
+        // An active turn always has remaining capacity; a completed turn resets below.
+        const length = retainedLength;chunks.push(length === block.length ? block : block.slice(0, length));total += length;chunks = compact(chunks, total);
         if (speech) { voiced += length;silence = 0; } else silence += length;
       }
       if (silence >= p.sampleRate * pauseMs / 1000 || total >= maximum) {

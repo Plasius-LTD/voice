@@ -15,7 +15,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
   - (placeholder)
 
 - **Fixed**
-  - (placeholder)
+  - Route individual finalized utterances without replaying transcript history, preserve matched intent-registration identity, and fence old one-shot completion against new capture or focus (#69).
 
 - **Security**
   - (placeholder)

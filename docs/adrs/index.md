@@ -7,3 +7,5 @@
 - [ADR-0005: Hosted OIDC Package Publication](./adr-0005-hosted-oidc-package-publication.md)
 
 - [ADR0006: Portable bounded audio turns](./adr-0006-portable-audio-turns.md)
+
+- [ADR0008: Final intent event identity](./adr-0008-final-intent-event-identity.md)

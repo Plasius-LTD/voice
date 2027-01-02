@@ -539,3 +539,23 @@ Original32 WAV/96turn/288emitted comparisons plus24 oversized-prefix vectors per
 format match in both installs. See [prefix release evidence](docs/evidence/audio-prefix-release-verification.json).
 No physical mic/echo/iPhone or host/cost qualification is implied; no detector,
 complete-input validation, workflow/reviewer policy or rollout was relaxed.
+
+
+### Final utterance routing
+
+`useVoiceIntents` continues exposing the accumulated `transcript` for display,
+but routes only the most recent nonempty `EVT/FINAL` event. Every such event
+has a distinct immutable `finalUtterance` record in `createGlobalVoiceStore`.
+Identical spoken commands in separate final events remain separate; interim
+events, retained transcript, and empty final text do not trigger dispatch.
+Custom reducer-backed stores must implement this final-event record and
+`captureRevision` (advanced on each new start request and engine start);
+the adapter no longer interprets accumulated transcript as a command.
+
+A registered pattern dispatches the exact matched scoped registration, even
+if a nonmatching local and matching global intent use the same name. Existing
+default inference remains unchanged, as do the scope checks. An asynchronous
+one-shot completion can stop only its current final event, capture and routing context; a callback-only re-subscription does not invalidate the current completion.
+This is not language or actor/world authorization; a host still needs its
+checked speech, semantic and authoritative admission boundaries.
+See [ADR0008](docs/adrs/adr-0008-final-intent-event-identity.md).

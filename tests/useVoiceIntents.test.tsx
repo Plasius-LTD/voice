@@ -73,6 +73,304 @@ describe("useVoiceIntents", () => {
     unmount();
   });
 
+  it("routes each final utterance once, never replays accumulated commands or interim text", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    const journal = vi.fn().mockReturnValue("success");
+    const cancel = vi.fn().mockReturnValue("success");
+    const activate = vi.fn().mockReturnValue("no-match");
+    const { result } = renderHook(() => useVoiceIntents({ origin: "world", continuous: true, activate }));
+    act(() => result.current.registerVoiceIntents("world", [
+      { name: "journal.open", patterns: ["open journal"], handler: journal },
+      { name: "action.cancel", patterns: ["cancel"], handler: cancel },
+    ]));
+    act(() => {
+      store.dispatch({ type: "EVT/START" });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "open journal" } });
+      store.dispatch({ type: "EVT/PARTIAL", payload: { text: "cancel" } });
+    });
+    expect(journal).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
+    act(() => {
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "cancel" } });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "cancel" } });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: " " } });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "I am only describing the weather" } });
+      store.dispatch({ type: "INT/SET_VOLUME", payload: { volume: 0.5 } });
+    });
+    await waitFor(() => expect(cancel).toHaveBeenCalledTimes(2));
+    expect(journal).toHaveBeenCalledTimes(1);
+    for (const call of cancel.mock.calls) {
+      expect(call[0]).toEqual(expect.objectContaining({ params: { utterance: "cancel" } }));
+    }
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(store.getState().transcript).toBe("open journal cancel cancel I am only describing the weather");
+  });
+
+  it("does not reinterpret retained transcript when a new hook mounts", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    act(() => {
+      store.dispatch({ type: "EVT/START" });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "open journal" } });
+      store.dispatch({ type: "EVT/END" });
+    });
+    const journal = vi.fn().mockReturnValue("success");
+    const { result } = renderHook(() => useVoiceIntents({ origin: "world" }));
+    act(() => {
+      result.current.registerVoiceIntents("world", [{ name: "journal.open", patterns: ["open journal"], handler: journal }]);
+      store.dispatch({ type: "INT/SET_VOLUME", payload: { volume: 0.5 } });
+    });
+    expect(journal).not.toHaveBeenCalled();
+    act(() => {
+      store.dispatch({ type: "EVT/START" });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "open journal" } });
+    });
+    await waitFor(() => expect(journal).toHaveBeenCalledTimes(1));
+    expect(journal).toHaveBeenCalledWith(expect.objectContaining({params:{utterance:"open journal"}}));
+  });
+
+  it("dispatches the actual matched scope, not an unmatched same-name local handler", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    const local = vi.fn().mockReturnValue("success");
+    const global = vi.fn().mockReturnValue("success");
+    const foreign = vi.fn().mockReturnValue("success");
+    const { result } = renderHook(() => useVoiceIntents({ origin: "world", continuous: true, focusedPane: "map" }));
+    act(() => {
+      result.current.registerVoiceIntents("world", [{ name: "panel.open", patterns: ["open local"], scope: {focusedPanes:["map"]}, handler:local }]);
+      result.current.registerVoiceIntents("elsewhere", [{ name: "panel.open", patterns: ["open shared"], handler:foreign }]);
+      result.current.registerGlobalIntents([{ name: "panel.open", patterns: ["open shared"], handler:global }]);
+      store.dispatch({ type: "EVT/START" });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "open shared" } });
+    });
+    await waitFor(() => expect(global).toHaveBeenCalledTimes(1));
+    expect(local).not.toHaveBeenCalled(); expect(foreign).not.toHaveBeenCalled();
+    act(() => store.dispatch({ type: "EVT/FINAL", payload: { text: "open local" } }));
+    await waitFor(() => expect(local).toHaveBeenCalledTimes(1));
+    expect(global).toHaveBeenCalledTimes(1);expect(foreign).not.toHaveBeenCalled();
+  });
+
+  it("cannot let a previous one-shot completion stop a newer capture", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    let finish!: (result: "success") => void;
+    const handler = vi.fn(() => new Promise<"success">(resolve => { finish = resolve; }));
+    const { result } = renderHook(() => useVoiceIntents({ origin: "world" }));
+    act(() => {
+      result.current.registerVoiceIntents("world", [{ name: "journal.open", patterns: ["open journal"], handler }]);
+      result.current.start();
+      store.dispatch({ type: "EVT/START" });
+      store.dispatch({ type: "EVT/FINAL", payload: { text: "open journal" } });
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    act(() => {
+      store.dispatch({ type: "EVT/END" });
+      result.current.start();
+      store.dispatch({ type: "EVT/START" });
+    });
+    await act(async () => {finish("success");await Promise.resolve();});
+    expect(store.getState().wantListening).toBe(true);
+  });
+
+  it("does not stop capture on a completion from an obsolete focus or unmounted hook", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    const finishes: Array<(result: "success") => void> = [];
+    const handler = vi.fn(() => new Promise<"success">(resolve => finishes.push(resolve)));
+    const { result,rerender,unmount } = renderHook(({pane}) => useVoiceIntents({ origin: "world", focusedPane:pane }), {initialProps:{pane:"map"}});
+    act(() => {
+      result.current.registerVoiceIntents("world", [{ name:"journal.open", patterns:["open journal"], handler }]);
+      result.current.start();
+      store.dispatch({type:"EVT/START"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    rerender({pane:"journal"});
+    await act(async()=>{finishes[0]!("success");await Promise.resolve();});
+    expect(store.getState().wantListening).toBe(true);
+    act(()=>store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}}));
+    expect(finishes).toHaveLength(2);
+    unmount();
+    await act(async()=>{finishes[1]!("success");await Promise.resolve();});
+    expect(store.getState().wantListening).toBe(true);
+  });
+
+  it("keeps the final post-end flush and ignores a final before capture", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    const handler = vi.fn().mockReturnValue("success");
+    const { result } = renderHook(() => useVoiceIntents({origin:"world",continuous:true}));
+    act(() => {
+      result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]);
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).not.toHaveBeenCalled();
+    act(() => {
+      result.current.start();
+      store.dispatch({type:"EVT/START"});
+      result.current.stop();
+      store.dispatch({type:"EVT/END"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({params:{utterance:"open journal"}}));
+  });
+
+  it("does not let a previous final completion stop a newer final in the same capture", async () => {
+    const { useVoiceIntents, store } = await loadModules();
+    const finishes: Array<(result:"success")=>void>=[];
+    const handler=vi.fn(()=>new Promise<"success">(resolve=>finishes.push(resolve)));
+    const {result}=renderHook(()=>useVoiceIntents({origin:"world"}));
+    act(()=>{
+      result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]);
+      result.current.start();store.dispatch({type:"EVT/START"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(finishes).toHaveLength(2);
+    await act(async()=>{finishes[0]!("success");await Promise.resolve();});
+    expect(store.getState().wantListening).toBe(true);
+    await act(async()=>{finishes[1]!("success");await Promise.resolve();});
+    expect(store.getState().wantListening).toBe(false);
+  });
+
+  it("does not use a replaced matching registration or stale final after reentrant telemetry", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    const old=vi.fn().mockReturnValue("success"),replacement=vi.fn().mockReturnValue("success");
+    const activate=vi.fn().mockReturnValue("no-match");
+    const {result}=renderHook(()=>useVoiceIntents({origin:"world",continuous:true,activate}));
+    act(()=>{
+      result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler:old}]);
+      store.dispatch({type:"EVT/START"});
+    });
+    trackSpy.mockImplementationOnce(()=>{}).mockImplementationOnce(()=>{
+      result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler:replacement}]);
+    });
+    act(()=>store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}}));
+    expect(old).not.toHaveBeenCalled();expect(replacement).not.toHaveBeenCalled();expect(activate).not.toHaveBeenCalled();
+    trackSpy.mockImplementationOnce(()=>{}).mockImplementationOnce(()=>store.dispatch({type:"REQ/START"}));
+    act(()=>store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}}));
+    expect(replacement).not.toHaveBeenCalled();expect(activate).not.toHaveBeenCalled();
+  });
+
+  it("still completes a current one-shot capture across ordinary callback rerenders", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    let finish!:(result:"success")=>void;
+    const handler=vi.fn(()=>new Promise<"success">(resolve=>{finish=resolve;}));
+    const {result,rerender}=renderHook(({activate})=>useVoiceIntents({origin:"world",activate}),{initialProps:{activate:()=>false}});
+    act(()=>{
+      result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]);
+      result.current.start();store.dispatch({type:"EVT/START"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    rerender({activate:()=>false});
+    await act(async()=>{finish("success");await Promise.resolve();});
+    expect(store.getState().wantListening).toBe(false);
+  });
+
+  it("attaches to an already-listening capture and accepts its END then FINAL without replay", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    act(()=>{
+      store.dispatch({type:"EVT/START"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    const handler=vi.fn().mockReturnValue("success");
+    const {result}=renderHook(()=>useVoiceIntents({origin:"world",continuous:true}));
+    act(()=>result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]));
+    expect(handler).not.toHaveBeenCalled();
+    // The remote engine ends the capture before its submitted STT final arrives.
+    act(()=>{
+      store.dispatch({type:"EVT/END"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({sessionId:"session-test",params:{utterance:"open journal"}}));
+    expect(store.getState().transcript).toBe("open journal open journal");
+  });
+
+  it("fails closed on an attached active capture when a session ID cannot be generated", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    act(()=>store.dispatch({type:"EVT/START"}));
+    const handler=vi.fn().mockReturnValue("success");
+    vi.stubGlobal("crypto",undefined);
+    try {
+      const {result,unmount}=renderHook(()=>useVoiceIntents({origin:"world",continuous:true}));
+      act(()=>result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]));
+      expect(result.current.sessionId).toBeNull();
+      expect(store.getState().lastError).toMatch(/randomUUID/);
+      act(()=>{
+        store.dispatch({type:"EVT/END"});
+        store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+      });
+      expect(handler).not.toHaveBeenCalled();
+      unmount();
+    } finally {
+      vi.stubGlobal("crypto",{randomUUID:uuidSpy});
+    }
+  });
+
+  it("switches to an already-listening store and accepts its END then FINAL without replay", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    const {createGlobalVoiceStore}=await import("../src/stores/global.store.js");
+    const second=createGlobalVoiceStore({permission:"granted"});
+    act(()=>{
+      second.dispatch({type:"EVT/START"});
+      second.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    const handler=vi.fn().mockReturnValue("success");
+    const {result,rerender}=renderHook(({globalStore})=>useVoiceIntents({origin:"world",globalStore,continuous:true}),{initialProps:{globalStore:store}});
+    act(()=>result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]));
+    rerender({globalStore:second});
+    expect(handler).not.toHaveBeenCalled();
+    act(()=>{
+      second.dispatch({type:"EVT/END"});
+      second.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({sessionId:"session-test",params:{utterance:"open journal"}}));
+    expect(second.getState().transcript).toBe("open journal open journal");
+    expect(store.getState().transcript).toBe("");
+  });
+
+  it("does not replay a final from a new injected store and starts a distinct capture", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    const {createGlobalVoiceStore}=await import("../src/stores/global.store.js");
+    const second=createGlobalVoiceStore({permission:"granted"});
+    const handler=vi.fn().mockReturnValue("success");
+    const {result,rerender}=renderHook(({globalStore})=>useVoiceIntents({origin:"world",globalStore,continuous:true}),{initialProps:{globalStore:store}});
+    act(()=>{
+      result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]);
+      store.dispatch({type:"EVT/START"});store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+      second.dispatch({type:"EVT/START"});second.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});second.dispatch({type:"EVT/END"});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    rerender({globalStore:second});
+    act(()=>second.dispatch({type:"INT/SET_VOLUME",payload:{volume:0.5}}));
+    expect(result.current.sessionId).toBeNull();expect(handler).toHaveBeenCalledTimes(1);
+    act(()=>{second.dispatch({type:"EVT/START"});second.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});});
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it("matches a global regular-expression registration with no local origin", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    const handler=vi.fn().mockReturnValue("success");
+    const foreign=vi.fn().mockReturnValue("success");
+    const {result}=renderHook(()=>useVoiceIntents({continuous:true}));
+    act(()=>{
+      result.current.registerVoiceIntents("foreign",[{name:"journal.open",patterns:[/open journal/],handler:foreign}]);
+      result.current.registerGlobalIntents([{name:"journal.open",patterns:[/^open journal$/i],handler}]);
+      store.dispatch({type:"EVT/START"});store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);expect(foreign).not.toHaveBeenCalled();
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({origin:undefined,params:{utterance:"open journal"}}));
+  });
+
+  it("advances capture revisions when migrating from optional legacy state fields", async () => {
+    await loadModules();
+    const {createGlobalVoiceStore}=await import("../src/stores/global.store.js");
+    const oldRequestStore=createGlobalVoiceStore({captureRevision:undefined});
+    oldRequestStore.dispatch({type:"REQ/START"});
+    expect(oldRequestStore.getState().captureRevision).toBe(1);
+    const oldEngineStore=createGlobalVoiceStore({captureRevision:undefined});
+    oldEngineStore.dispatch({type:"EVT/START"});
+    expect(oldEngineStore.getState().captureRevision).toBe(1);
+  });
+
   it("falls back to activate callback and stops when not continuous", async () => {
     const { useVoiceIntents, store } = await loadModules();
     const activate = vi.fn().mockResolvedValue("no-match");

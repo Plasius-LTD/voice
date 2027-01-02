@@ -275,6 +275,13 @@ export function useVoiceIntents(opts: VoiceIntentOpts = {}): VoiceIntentView {
     if (localSessionRef.current.store !== store) {
       localSessionRef.current = { store, sessionId: null, lastListening: false };
     }
+    // A remote engine can already be recording when this hook attaches.
+    // Seed its session before END so the subsequent final flush is attributable.
+    if (store.getState().listening === true && !localSessionRef.current.lastListening) {
+      const sid = ensureSessionId();
+      localSessionRef.current.sessionId = sid;
+      localSessionRef.current.lastListening = sid !== null;
+    }
     let previousFinal = store.getState().finalUtterance;
     const scopeToken = scopeTokenRef.current;
     let active = true;

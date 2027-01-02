@@ -263,6 +263,70 @@ describe("useVoiceIntents", () => {
     expect(store.getState().wantListening).toBe(false);
   });
 
+  it("attaches to an already-listening capture and accepts its END then FINAL without replay", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    act(()=>{
+      store.dispatch({type:"EVT/START"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    const handler=vi.fn().mockReturnValue("success");
+    const {result}=renderHook(()=>useVoiceIntents({origin:"world",continuous:true}));
+    act(()=>result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]));
+    expect(handler).not.toHaveBeenCalled();
+    // The remote engine ends the capture before its submitted STT final arrives.
+    act(()=>{
+      store.dispatch({type:"EVT/END"});
+      store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({sessionId:"session-test",params:{utterance:"open journal"}}));
+    expect(store.getState().transcript).toBe("open journal open journal");
+  });
+
+  it("fails closed on an attached active capture when a session ID cannot be generated", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    act(()=>store.dispatch({type:"EVT/START"}));
+    const handler=vi.fn().mockReturnValue("success");
+    vi.stubGlobal("crypto",undefined);
+    try {
+      const {result,unmount}=renderHook(()=>useVoiceIntents({origin:"world",continuous:true}));
+      act(()=>result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]));
+      expect(result.current.sessionId).toBeNull();
+      expect(store.getState().lastError).toMatch(/randomUUID/);
+      act(()=>{
+        store.dispatch({type:"EVT/END"});
+        store.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+      });
+      expect(handler).not.toHaveBeenCalled();
+      unmount();
+    } finally {
+      vi.stubGlobal("crypto",{randomUUID:uuidSpy});
+    }
+  });
+
+  it("switches to an already-listening store and accepts its END then FINAL without replay", async () => {
+    const {useVoiceIntents,store}=await loadModules();
+    const {createGlobalVoiceStore}=await import("../src/stores/global.store.js");
+    const second=createGlobalVoiceStore({permission:"granted"});
+    act(()=>{
+      second.dispatch({type:"EVT/START"});
+      second.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    const handler=vi.fn().mockReturnValue("success");
+    const {result,rerender}=renderHook(({globalStore})=>useVoiceIntents({origin:"world",globalStore,continuous:true}),{initialProps:{globalStore:store}});
+    act(()=>result.current.registerVoiceIntents("world",[{name:"journal.open",patterns:["open journal"],handler}]));
+    rerender({globalStore:second});
+    expect(handler).not.toHaveBeenCalled();
+    act(()=>{
+      second.dispatch({type:"EVT/END"});
+      second.dispatch({type:"EVT/FINAL",payload:{text:"open journal"}});
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({sessionId:"session-test",params:{utterance:"open journal"}}));
+    expect(second.getState().transcript).toBe("open journal open journal");
+    expect(store.getState().transcript).toBe("");
+  });
+
   it("does not replay a final from a new injected store and starts a distinct capture", async () => {
     const {useVoiceIntents,store}=await loadModules();
     const {createGlobalVoiceStore}=await import("../src/stores/global.store.js");

@@ -75,7 +75,8 @@ export function createAudioTurnDetector(raw: AudioTurnPolicy): AudioTurnDetector
         if (total > maximum) { let discard = total - maximum;chunks = chunks.flatMap(chunk => { if (discard >= chunk.length) { discard -= chunk.length;return []; }const kept = discard ? chunk.slice(discard) : chunk;discard = 0;return [kept]; });total = maximum; }
         voiced = Math.min(run, total);
       } else {
-        const length = retainedLength;if (length) { chunks.push(length === block.length ? block : block.slice(0, length));total += length;chunks = compact(chunks, total); }
+        // An active turn always has remaining capacity; a completed turn resets below.
+        const length = retainedLength;chunks.push(length === block.length ? block : block.slice(0, length));total += length;chunks = compact(chunks, total);
         if (speech) { voiced += length;silence = 0; } else silence += length;
       }
       if (silence >= p.sampleRate * pauseMs / 1000 || total >= maximum) {

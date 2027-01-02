@@ -61,6 +61,17 @@ describe('bounded portable energy turn detection', () => {
     expect(a.turn).toEqual(b.turn);expect(a.turn!.reduce((n,c)=>n+c.length,0)).toBe(8000);
     expect(new Uint8Array(encodePcmWave(a.turn!,{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000}))).toEqual(new Uint8Array(encodePcmWave(b.turn!,{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000})));
   });
+  it('finishes on the exact final sample and resets before another nonempty block',()=>{
+    const detector=createAudioTurnDetector({...policy,sampleRate:8000,pauseMs:3000,maximumDurationMs:1000});
+    expect(detector.push(block(voice,800))).toEqual({speaking:true,startedAgoMs:100});
+    expect(detector.push(block(voice,7199))).toEqual({speaking:true});
+    expect(()=>detector.push(block(voice,0))).toThrow(AudioTurnInputError);
+    const capped=detector.push(block(voice,1));
+    expect(capped.speaking).toBe(false);expect(capped.turn!.map(c=>c.length)).toEqual([800,7199,1]);
+    expect(new Uint8Array(encodePcmWave(capped.turn!,{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000}))).toEqual(new Uint8Array(encodePcmWave([block(voice,8000)],{...wavePolicy,inputSampleRate:8000,outputSampleRate:8000,maximumDurationMs:1000})));
+    expect(detector.push(block(voice,1))).toEqual({speaking:false});
+    expect(detector.push(block(voice,799))).toEqual({speaking:true,startedAgoMs:100});
+  });
   it('bounds one-sample block bookkeeping independently of elapsed audio', () => {
     const detector = createAudioTurnDetector({ ...policy, sampleRate: 192000 });
     for (let i = 0; i < 24000; i++) expect(detector.push(block(0, 1))).toEqual({ speaking: false });

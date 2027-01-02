@@ -15,6 +15,20 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
   - (placeholder)
 
 - **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [1.5.1] - 2027-01-02
+
+- **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
   - Account only retained final-block samples in audio-turn RMS classification
     when an active utterance reaches its configured duration cap.
 
@@ -746,7 +760,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/voice/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/voice/compare/v1.5.1...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.0
 [1.0.4]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.4
 [1.0.5]: https://github.com/Plasius-LTD/voice/releases/tag/v1.0.5
@@ -804,3 +818,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.4.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.4.0
 [1.4.1]: https://github.com/Plasius-LTD/voice/releases/tag/v1.4.1
 [1.5.0]: https://github.com/Plasius-LTD/voice/releases/tag/v1.5.0
+[1.5.1]: https://github.com/Plasius-LTD/voice/releases/tag/v1.5.1
